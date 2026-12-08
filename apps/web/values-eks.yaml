@@ -2,14 +2,12 @@
 
 # 이미지는 aws-3-web CI 가 GHCR(ghcr.io/aws-3-final-project/aws-3-web) push 후 repository · tag 를 함께 커밋한다
 image:
-  repository: 852138520988.dkr.ecr.ap-northeast-2.amazonaws.com/aws-personal-project/web
-  tag: "0.0.3"
-
+  repository: ghcr.io/aws-3-final-project/aws-3-web
+  tag: "dbe6f80"
 # 외부 입구는 NLB → Envoy Gateway. web은 클러스터 내부(ClusterIP)에서만 받는다
 service:
   type: ClusterIP
   port: 8080
-
 # 노드 대신 AZ(2a · 2c) 기준으로 나눈다
 topologySpreadConstraints:
   - maxSkew: 1
@@ -20,7 +18,6 @@ topologySpreadConstraints:
         app.kubernetes.io/name: web
     matchLabelKeys:
       - pod-template-hash
-
 # nginx 로그는 EFS(apps/base/storage-efs.yaml의 PVC)에 쓴다: web/<Pod 이름>/access.log · error.log
 logs:
   enabled: true
