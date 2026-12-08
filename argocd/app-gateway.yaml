@@ -1,0 +1,36 @@
+# 외부 입구: EnvoyProxy · GatewayClass · Gateway · HTTPRoute (apps/gateway → NLB)
+# Envoy Gateway CRD 가 먼저 있어야 하므로 envoy-gateway(-1) · web(0) 다음에 만든다
+#
+# finalizer 있음: 이 Application 을 지우면 Gateway 가 지워지고 NLB 도 함께 삭제된다 (비용 정리)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: petclinic-gateway
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: petclinic
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: apps/gateway
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: petclinic
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      # 첫 동기화 때 CRD 가 아직 없으면 dry-run 에서 실패하지 않고 넘어간다
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

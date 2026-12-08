@@ -1,0 +1,69 @@
+name: lint
+
+# 매니페스트 검사: ArgoCD 가 main 을 그대로 배포하므로 렌더링이 깨진 변경이 들어오지 않게 막는다
+#   charts  : was · web 차트 helm lint / template (values.yaml + values-eks.yaml) → kubeconform
+#   manifests: apps/base · apps/gateway · ArgoCD Application / AppProject → kubeconform
+# aws-3-was · aws-3-web CI 의 이미지 태그 커밋도 push 로 이 검사를 탄다
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  KUBECONFORM_VERSION: v0.8.0
+  K8S_VERSION: "1.34.0"
+  # Gateway API · Envoy Gateway · ArgoCD CRD 스키마
+  CRD_SCHEMA: https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+
+jobs:
+  charts:
+    name: chart (${{ matrix.release }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - release: was
+            chart: apps/was
+          - release: web
+            chart: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+
+      - name: install kubeconform
+        run: |
+          curl -sSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin kubeconform
+
+      - name: helm lint
+        run: helm lint "${{ matrix.chart }}" -f "${{ matrix.chart }}/values-eks.yaml"
+
+      - name: kubeconform
+        run: |
+          helm template "${{ matrix.release }}" "${{ matrix.chart }}" -n petclinic \
+            -f "${{ matrix.chart }}/values-eks.yaml" > /tmp/rendered.yaml
+          kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" /tmp/rendered.yaml
+
+  manifests:
+    name: manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: install kubeconform
+        run: |
+          curl -sSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin kubeconform
+
+      # 차트가 아닌 매니페스트 (차트는 위 charts job 에서 렌더링 후 검사)
+      - name: kubeconform
+        run: |
+          kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" \
+            -schema-location default \
+            -schema-location "$CRD_SCHEMA" \
+            apps/base/ apps/gateway/ argocd/

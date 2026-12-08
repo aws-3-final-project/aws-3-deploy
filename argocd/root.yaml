@@ -1,0 +1,23 @@
+# App of Apps: argocd/ 의 AppProject · Application(base · envoy-gateway · was · web · gateway)을 ArgoCD 가 관리한다
+# 클러스터에 처음 한 번만 직접 적용한다: kubectl apply -f argocd/root.yaml
+# 이후 argocd/ 를 바꾸면 main 머지만으로 반영된다 (root.yaml 자신은 제외)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: petclinic-root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: argocd
+    directory:
+      exclude: root.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

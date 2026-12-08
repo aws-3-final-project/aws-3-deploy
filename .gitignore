@@ -1,0 +1,3 @@
+.DS_Store
+values-secret*.yaml
+*.secret.yaml

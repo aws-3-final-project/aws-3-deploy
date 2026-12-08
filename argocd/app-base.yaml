@@ -1,0 +1,30 @@
+# 기반 리소스: namespace petclinic(PSA restricted) · StorageClass efs-sc · PVC petclinic-shared
+# was · web(wave 0) 이 이 namespace 와 PVC 를 쓰므로 먼저 만든다
+#
+# prune 끔 · finalizer 없음: Application 을 지우거나 파일을 빼도 namespace · 로그 PVC 는 지워지지 않는다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: petclinic-base
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: petclinic
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: apps/base
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: petclinic
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

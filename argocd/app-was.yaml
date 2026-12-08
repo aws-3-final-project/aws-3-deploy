@@ -1,0 +1,40 @@
+# WAS Helm 차트 (values.yaml + values-eks.yaml)
+# aws-3-was CI 가 values-eks.yaml 의 image.tag 를 커밋하면 ArgoCD 가 rolling update 한다
+# namespace petclinic · PVC petclinic-shared 는 petclinic-base(wave -1)가 먼저 만든다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: was
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: petclinic
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: apps/was
+    helm:
+      releaseName: was
+      valueFiles:
+        - values-eks.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: petclinic
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      - PruneLast=true
+    # petclinic namespace · PVC 가 아직 없으면 생길 때까지 재시도
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10
