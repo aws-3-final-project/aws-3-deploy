@@ -4,8 +4,6 @@
 # 이미지는 aws-3-was CI 가 GHCR(ghcr.io/aws-3-final-project/aws-3-was) push 후 repository · tag 를 함께 커밋한다
 image:
   repository: ghcr.io/aws-3-final-project/aws-3-was
-  # 0.0.4: aws-advanced-jdbc-wrapper(IAM 토큰 접속) 포함. GHCR 0.0.3에는 없다
-  # 0.0.5: eks 프로파일에서 로그를 stdout 대신 LOG_DIR(EFS) 파일로 쓴다
   tag: "a076300"
 config:
   springProfilesActive: mysql,eks
