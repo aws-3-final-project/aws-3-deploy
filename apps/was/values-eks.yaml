@@ -4,7 +4,7 @@
 # 이미지는 aws-3-was CI 가 GHCR(ghcr.io/aws-3-final-project/aws-3-was) push 후 repository · tag 를 함께 커밋한다
 image:
   repository: ghcr.io/aws-3-final-project/aws-3-was
-  tag: "a076300"
+  tag: "3864dd0"
 config:
   springProfilesActive: mysql,eks
   # ConfigMap env가 application-eks.properties의 URL보다 우선하므로 Proxy 주소를 여기서 직접 넣는다
