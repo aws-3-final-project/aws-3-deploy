@@ -1,7 +1,7 @@
 # EKS 전용 덮어쓰기: helm upgrade --install was ./apps/was -n petclinic -f apps/was/values-eks.yaml (평소에는 ArgoCD Application was 가 배포)
 # DB는 클러스터 안 db 차트 대신 RDS(Multi-AZ) + RDS Proxy를 쓴다. db 차트는 EKS에 설치하지 않는다
 
-# 이미지는 aws-3-was CI 가 GHCR(ghcr.io/aws-3-final-project/aws-3-was) push 후 repository · tag 를 함께 커밋한다
+# 이미지는 aws-3-was CI 가 ECR(aws-3-was) push 후 repository · tag 를 함께 커밋한다
 image:
   repository: ghcr.io/aws-3-final-project/aws-3-was
   tag: "3864dd0"

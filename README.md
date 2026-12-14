@@ -33,7 +33,7 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 IRSA로 받�
 
 ```
 aws-3-web / aws-3-was  main push
-  └─ GitHub Actions: lint · docker build → Trivy(CRITICAL) → GHCR push (GITHUB_TOKEN)
+  └─ GitHub Actions: lint · docker build → Trivy(CRITICAL) → ECR push (GitHub OIDC)
        └─ 이 저장소 apps/{web,was}/values-eks.yaml 의 image.tag 커밋 (Deploy key)
             └─ lint.yaml 검사
             └─ ArgoCD 가 main 변경 감지 → EKS rolling update
@@ -58,8 +58,8 @@ aws-3-web / aws-3-was  main push
 ### 처음 설정
 
 1. 이 저장소에 쓰기 허용 Deploy key를 등록합니다. 개인 키는 `aws-3-web` · `aws-3-was`의 `secrets.DEPLOY_REPO_SSH_KEY`에 넣습니다.
-2. 첫 CI 실행으로 GHCR 패키지 `aws-3-web` · `aws-3-was`가 만들어지면 Package settings에서 **Public**으로 바꿉니다. EKS는 자격 증명 없이 이미지를 받습니다.
-3. `aws-3-bootstrap/helm-bootstrap`(Git에 없는 로컬 전용 Terraform)으로 ArgoCD와 root Application `petclinic-root`를 함께 설치합니다. EKS 클러스터가 먼저 있어야 하며, 사전 조건과 접속 방법은 그 폴더의 README에 있습니다.
+2. ECR 저장소 `aws-3-web` · `aws-3-was`는 `aws-3-terraform`이 만듭니다. EKS 노드 IAM Role에 `AmazonEC2ContainerRegistryPullOnly` 정책이 있어야 이미지를 받을 수 있습니다.
+3. `aws-3-bootstrap/helm-bootstrap`(Git에 없는 로컬 전용 Terraform)으로 ArgoCD와 root Application `petclinic-root`를 함께 설치합니다. EKS 클러스터가 먼저 있어야 하며, 사전 조건과 접속 방법은 `aws-3-bootstrap/README.md`의 helm-bootstrap 항목에 있습니다.
 
 ```bash
 cd aws-3-bootstrap/helm-bootstrap

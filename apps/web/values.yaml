@@ -3,11 +3,11 @@ name: web
 replicaCount: 2
 
 image:
-  repository: ghcr.io/aws-3-final-project/aws-3-web
+  repository: 852138520988.dkr.ecr.ap-northeast-2.amazonaws.com/aws-3-web
   tag: "0.0.3"
   pullPolicy: IfNotPresent
 
-# GHCR 패키지가 public이라 pull용 Secret이 필요 없다
+# EKS 노드 IAM Role의 ECR pull 권한으로 받으므로 pull용 Secret이 필요 없다
 imagePullSecrets: []
 
 # Nginx가 /api/ 요청을 넘길 WAS Service (nginx.conf의 ${WAS_HOST}:${WAS_PORT})
