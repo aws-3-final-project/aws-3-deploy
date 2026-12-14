@@ -22,7 +22,7 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 IRSA로 받�
 │   ├── was/        # WAS 차트 (values.yaml + values-eks.yaml)
 │   └── web/        # WEB 차트 (values.yaml + values-eks.yaml)
 ├── argocd/
-│   ├── root.yaml               # App of Apps (처음 한 번만 kubectl apply)
+│   ├── root.yaml               # App of Apps 참고용 정의 (직접 적용하지 않음, 등록은 helm-bootstrap)
 │   ├── project-petclinic.yaml  # AppProject
 │   ├── repo-envoyproxy.yaml    # Envoy Gateway OCI Helm 저장소 등록
 │   └── app-*.yaml              # Application
@@ -59,15 +59,19 @@ aws-3-web / aws-3-was  main push
 
 1. 이 저장소에 쓰기 허용 Deploy key를 등록합니다. 개인 키는 `aws-3-web` · `aws-3-was`의 `secrets.DEPLOY_REPO_SSH_KEY`에 넣습니다.
 2. 첫 CI 실행으로 GHCR 패키지 `aws-3-web` · `aws-3-was`가 만들어지면 Package settings에서 **Public**으로 바꿉니다. EKS는 자격 증명 없이 이미지를 받습니다.
-3. 클러스터에 ArgoCD를 설치한 뒤 root를 한 번 적용합니다.
+3. `aws-3-bootstrap/helm-bootstrap`(Git에 없는 로컬 전용 Terraform)으로 ArgoCD와 root Application `petclinic-root`를 함께 설치합니다. EKS 클러스터가 먼저 있어야 하며, 사전 조건과 접속 방법은 그 폴더의 README에 있습니다.
 
 ```bash
-kubectl apply -f argocd/root.yaml
+cd aws-3-bootstrap/helm-bootstrap
+terraform init -reconfigure -backend-config=env.dev.backend.hcl
+terraform apply -var-file=env.dev.tfvars
 ```
+
+`argocd/root.yaml`은 `kubectl apply` 하지 않습니다. 같은 이름의 Application을 Terraform(Helm)이 등록하므로 설치가 충돌로 실패합니다. root 설정은 `helm-bootstrap/values/argocd-apps.yaml`에서 바꿉니다.
 
 이후 `argocd/` 변경은 main에 머지하기만 하면 반영됩니다.
 
-> 예전 `aws-3-deploy-web` · `aws-3-deploy-was`의 root(`petclinic-web-root` 등)가 클러스터에 남아 있다면, 새 root를 적용하기 전에 cascade 없이 지웁니다. 두 root가 같은 Application을 서로 다르게 관리하지 않게 하기 위해서입니다.
+> 예전 `aws-3-deploy-web` · `aws-3-deploy-was`의 root(`petclinic-web-root` 등)가 클러스터에 남아 있다면, `helm-bootstrap`을 apply하기 전에 cascade 없이 지웁니다. 두 root가 같은 Application을 서로 다르게 관리하지 않게 하기 위해서입니다.
 >
 > ```bash
 > kubectl -n argocd delete application petclinic-web-root --cascade=orphan
@@ -111,4 +115,10 @@ helm template web ./apps/web -n petclinic -f apps/web/values-eks.yaml
 
 ## 정리 (비용)
 
-Application `petclinic-gateway`를 지우면 finalizer가 Gateway를 지우고, NLB도 함께 삭제됩니다.
+Application `petclinic-gateway`를 지우면 finalizer가 Gateway를 지우고, NLB도 함께 삭제됩니다. 다만 root가 살아 있으면 selfHeal로 다시 만들어집니다.
+
+전체를 정리할 때는 EKS를 지우기 전에 `helm-bootstrap`에서 먼저 `terraform destroy`를 실행합니다. root와 함께 web · was · NLB가 삭제됩니다.
+
+```bash
+terraform destroy -var-file=env.dev.tfvars
+```
