@@ -1,6 +1,6 @@
 # EKS 전용 덮어쓰기: helm upgrade --install web ./apps/web -n petclinic -f apps/web/values-eks.yaml (평소에는 ArgoCD Application web 이 배포)
 
-# 이미지는 aws-3-web CI 가 GHCR(ghcr.io/aws-3-final-project/aws-3-web) push 후 repository · tag 를 함께 커밋한다
+# 이미지는 aws-3-web CI 가 ECR(aws-3-web) push 후 repository · tag 를 함께 커밋한다
 image:
   repository: ghcr.io/aws-3-final-project/aws-3-web
   tag: "dbe6f80"
