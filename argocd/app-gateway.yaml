@@ -1,4 +1,4 @@
-# 외부 입구: EnvoyProxy · GatewayClass · Gateway · HTTPRoute (apps/gateway → NLB)
+# 외부 입구: EnvoyProxy · GatewayClass · Gateway · HTTPRoute · BackendTrafficPolicy (apps/gateway → NLB)
 # Envoy Gateway CRD 가 먼저 있어야 하므로 envoy-gateway(-1) · web(0) 다음에 만든다
 #
 # finalizer 있음: 이 Application 을 지우면 Gateway 가 지워지고 NLB 도 함께 삭제된다 (비용 정리)

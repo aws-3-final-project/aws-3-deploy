@@ -1,4 +1,4 @@
-# 클러스터 내부 전용. web(Nginx)만 /api/ 요청을 이 Service로 보낸다
+# 클러스터 내부 전용. Gateway(HTTPRoute)가 /api 요청을 이 Service로 보낸다
 apiVersion: v1
 kind: Service
 metadata:

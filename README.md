@@ -3,7 +3,7 @@
 PetClinic EKS 배포 저장소입니다. **WEB(React SPA + Nginx)** · **WAS(Spring Boot)** Helm 차트와 외부 입구 **Envoy Gateway**, 그리고 이를 배포하는 **ArgoCD** 매니페스트가 있습니다.
 DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 IRSA로 받은 IAM 토큰으로 접속합니다.
 
-요청 흐름: 브라우저 → NLB → Envoy(2a · 2c) → web(Nginx) → `/api/` → was → RDS Proxy → RDS
+요청 흐름: 브라우저 → NLB → Envoy(2a · 2c) → `/api`는 was → RDS Proxy → RDS, 나머지는 web(Nginx)
 
 ## 구성
 
@@ -18,7 +18,7 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 IRSA로 받�
 .
 ├── apps/
 │   ├── base/       # namespace.yaml (PSA restricted) · storage-efs.yaml (efs-sc · PVC petclinic-shared)
-│   ├── gateway/    # gateway.yaml: EnvoyProxy · GatewayClass · Gateway · HTTPRoute
+│   ├── gateway/    # gateway.yaml: EnvoyProxy · GatewayClass · Gateway · HTTPRoute · BackendTrafficPolicy
 │   ├── was/        # WAS 차트 (values.yaml + values-eks.yaml)
 │   └── web/        # WEB 차트 (values.yaml + values-eks.yaml)
 ├── argocd/

@@ -10,7 +10,8 @@ image:
 # EKS 노드 IAM Role의 ECR pull 권한으로 받으므로 pull용 Secret이 필요 없다
 imagePullSecrets: []
 
-# Nginx가 /api/ 요청을 넘길 WAS Service (nginx.conf의 ${WAS_HOST}:${WAS_PORT})
+# nginx.conf의 ${WAS_HOST}:${WAS_PORT}. 외부 /api 요청은 Gateway가 was로 바로 보내 여기를 거치지 않는다
+# Nginx가 기동할 때 이 이름을 DNS로 조회하므로 지우면 안 된다
 was:
   host: was
   port: 8080

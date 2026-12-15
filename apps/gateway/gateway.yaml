@@ -1,4 +1,4 @@
-# EKS 전용 입구: 인터넷 → NLB(EKS Auto Mode 내장) → Envoy Pod → web
+# EKS 전용 입구: 인터넷 → NLB(EKS Auto Mode 내장) → Envoy Pod → /api 는 was, 나머지는 web
 # ArgoCD Application petclinic-gateway 가 배포한다 (지우면 NLB 도 삭제)
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: EnvoyProxy
@@ -28,6 +28,8 @@ spec:
           service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
           service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
           service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: Project=k8s-personal
+          # ip 타깃은 기본값이 꺼짐이라 Envoy에 NLB 사설 IP만 보인다. IP별 요청 제한(api-rate-limit)에 필요하다
+          service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: preserve_client_ip.enabled=true
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
@@ -69,3 +71,45 @@ spec:
       backendRefs:
         - name: web
           port: 8080
+---
+# /api 는 web(Nginx)을 거치지 않고 was로 바로 보낸다. 더 긴 경로가 우선이라 web 의 / 규칙보다 먼저 맞는다
+# WAS API 경로가 이미 /api 로 시작하므로 rewrite는 없다
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: was
+  namespace: petclinic
+spec:
+  parentRefs:
+    - name: petclinic-gw
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: was
+          port: 8080
+---
+# /api 요청 제한: 클라이언트 IP마다 초당 30건, 넘으면 429 (nginx.conf의 limit_req를 대신한다)
+# Local 방식이라 Envoy Pod마다 따로 센다. 2개에 나뉘어 들어오면 IP당 최대 초당 60건이다
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: api-rate-limit
+  namespace: petclinic
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: was
+  rateLimit:
+    local:
+      rules:
+        - clientSelectors:
+            - sourceCIDR:
+                type: Distinct
+                value: 0.0.0.0/0
+          limit:
+            requests: 30
+            unit: Second
