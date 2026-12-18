@@ -5,21 +5,21 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: petclinic-gateway
+  name: vitapet-gateway
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "1"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: petclinic
+  project: vitapet
   source:
     repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
     targetRevision: main
     path: apps/gateway
   destination:
     server: https://kubernetes.default.svc
-    namespace: petclinic
+    namespace: vitapet
   syncPolicy:
     automated:
       prune: true

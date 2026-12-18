@@ -1,9 +1,9 @@
 # EKS 전용 입구: 인터넷 → NLB(EKS Auto Mode 내장) → Envoy Pod → /api 는 was, 나머지는 web
-# ArgoCD Application petclinic-gateway 가 배포한다 (지우면 NLB 도 삭제)
+# ArgoCD Application vitapet-gateway 가 배포한다 (지우면 NLB 도 삭제)
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: EnvoyProxy
 metadata:
-  name: petclinic-proxy
+  name: vitapet-proxy
   namespace: envoy-gateway-system
 spec:
   provider:
@@ -12,14 +12,23 @@ spec:
       envoyDeployment:
         replicas: 2
         pod:
-          # Envoy도 2a · 2c에 하나씩 둔다
+          # NLB는 퍼블릭 서브넷이 있는 2a · 2b에만 생긴다. 다른 AZ의 Pod는 NLB가 쓰지 않으므로(Target.NotInUse) 2a · 2b에만 띄운다
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: topology.kubernetes.io/zone
+                        operator: In
+                        values: ["ap-northeast-2a", "ap-northeast-2b"]
+          # 2a · 2b에 하나씩 둔다
           topologySpreadConstraints:
             - maxSkew: 1
               topologyKey: topology.kubernetes.io/zone
               whenUnsatisfiable: DoNotSchedule
               labelSelector:
                 matchLabels:
-                  gateway.envoyproxy.io/owning-gateway-name: petclinic-gw
+                  gateway.envoyproxy.io/owning-gateway-name: vitapet-gw
       envoyService:
         type: LoadBalancer
         # Auto Mode 내장 컨트롤러가 NLB를 만든다
@@ -27,7 +36,6 @@ spec:
         annotations:
           service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
           service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
-          service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: Project=k8s-personal
           # ip 타깃은 기본값이 꺼짐이라 Envoy에 NLB 사설 IP만 보인다. IP별 요청 제한(api-rate-limit)에 필요하다
           service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: preserve_client_ip.enabled=true
 ---
@@ -40,14 +48,14 @@ spec:
   parametersRef:
     group: gateway.envoyproxy.io
     kind: EnvoyProxy
-    name: petclinic-proxy
+    name: vitapet-proxy
     namespace: envoy-gateway-system
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
-  name: petclinic-gw
-  namespace: petclinic
+  name: vitapet-gw
+  namespace: vitapet
 spec:
   gatewayClassName: eg
   listeners:
@@ -59,10 +67,10 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: web
-  namespace: petclinic
+  namespace: vitapet
 spec:
   parentRefs:
-    - name: petclinic-gw
+    - name: vitapet-gw
   rules:
     - matches:
         - path:
@@ -78,10 +86,10 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: was
-  namespace: petclinic
+  namespace: vitapet
 spec:
   parentRefs:
-    - name: petclinic-gw
+    - name: vitapet-gw
   rules:
     - matches:
         - path:
@@ -97,7 +105,7 @@ apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
 metadata:
   name: api-rate-limit
-  namespace: petclinic
+  namespace: vitapet
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io

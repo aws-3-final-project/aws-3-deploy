@@ -1,0 +1,48 @@
+# EKS Auto Mode 노드: 클러스터에 기본 노드풀이 없어(node_pools = []) 이 파일이 있어야 노드가 뜬다
+# 첫 적용은 직접 한다: 노드가 있어야 ArgoCD 가 뜨므로 ArgoCD 설치 전에 kubectl apply -f cluster/nodepool.yaml
+# 그다음부터는 ArgoCD Application vitapet-cluster 가 관리한다
+# 이름 · 태그는 aws-3-terraform(platform · network)이 만든 값과 같아야 한다
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: vitapet
+spec:
+  role: kdt6-aws3-final-prod-iamrole-eks-node
+  # private-app 서브넷 (2a · 2b · 2c)
+  subnetSelectorTerms:
+    - tags:
+        Project: aws3-final
+        Environment: prod
+        kubernetes.io/role/internal-elb: "1"
+  securityGroupSelectorTerms:
+    - tags:
+        Name: kdt6-aws3-final-prod-sg-eks-node
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: vitapet
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: vitapet
+      requirements:
+        # CI가 amd64 이미지만 만든다
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: eks.amazonaws.com/instance-category
+          operator: In
+          values: ["t", "c", "m"]
+  # 노드 전체 vCPU 합계 상한 (비용 제한)
+  limits:
+    cpu: "16"
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 5m

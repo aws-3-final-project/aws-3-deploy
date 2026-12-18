@@ -1,5 +1,5 @@
 # Envoy Gateway 컨트롤러 (helm install eg oci://docker.io/envoyproxy/gateway-helm 대신)
-# Gateway API · Envoy CRD, ClusterRole, webhook 을 만들므로 petclinic 이 아닌 default 프로젝트
+# Gateway API · Envoy CRD, ClusterRole, webhook 을 만들므로 vitapet 이 아닌 default 프로젝트
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

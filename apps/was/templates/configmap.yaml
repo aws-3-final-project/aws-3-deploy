@@ -4,11 +4,14 @@ metadata:
   name: {{ .Values.name }}
   labels:
     app.kubernetes.io/name: {{ .Values.name }}
-    app.kubernetes.io/part-of: petclinic
+    app.kubernetes.io/part-of: vitapet
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 data:
   SPRING_PROFILES_ACTIVE: {{ .Values.config.springProfilesActive | quote }}
   SPRING_DATASOURCE_URL: {{ .Values.config.datasourceUrl | quote }}
+  {{- with .Values.config.datasourceDriverClassName }}
+  SPRING_DATASOURCE_DRIVER_CLASS_NAME: {{ . | quote }}
+  {{- end }}
   SPRING_SQL_INIT_MODE: {{ .Values.config.sqlInitMode | quote }}
   LOG_LEVEL: {{ .Values.config.logLevel | quote }}
   APP_ENV: {{ .Values.config.appEnv | quote }}

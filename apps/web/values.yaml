@@ -70,7 +70,7 @@ preStopSleepSeconds: 10
 serviceAccount:
   automountToken: false
 
-# nginx 로그를 PVC(EFS 등)에 쓴다. 끄면 stdout · stderr로 나간다 (EKS는 values-eks.yaml에서 켠다)
+# nginx 로그를 PVC(EFS 등)에 쓴다. 끄면 stdout · stderr로 나간다
 logs:
   enabled: false
   claimName: ""

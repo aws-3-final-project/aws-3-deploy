@@ -4,7 +4,7 @@ metadata:
   name: {{ .Values.name }}
   labels:
     app.kubernetes.io/name: {{ .Values.name }}
-    app.kubernetes.io/part-of: petclinic
+    app.kubernetes.io/part-of: vitapet
     app.kubernetes.io/version: {{ .Values.image.tag | quote }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
@@ -16,7 +16,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: {{ .Values.name }}
-        app.kubernetes.io/part-of: petclinic
+        app.kubernetes.io/part-of: vitapet
       annotations:
         # ConfigMap · Secret 값이 바뀌면 Pod를 다시 만든다
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}

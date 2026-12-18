@@ -1,0 +1,31 @@
+# 클러스터 노드: NodeClass · NodePool vitapet (cluster/nodepool.yaml)
+# 처음 한 번은 ArgoCD 설치 전에 kubectl apply 로 넣고, 이후 변경은 이 Application 이 반영한다
+# 클러스터 범위 리소스라 vitapet 이 아닌 default 프로젝트
+#
+# prune 끔 · finalizer 없음: Application 을 지우거나 파일을 빼도 노드는 지워지지 않는다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vitapet-cluster
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

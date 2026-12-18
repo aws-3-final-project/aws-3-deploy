@@ -5,7 +5,7 @@ metadata:
   name: {{ .Values.name }}
   labels:
     app.kubernetes.io/name: {{ .Values.name }}
-    app.kubernetes.io/part-of: petclinic
+    app.kubernetes.io/part-of: vitapet
 spec:
   minAvailable: {{ .Values.pdb.minAvailable }}
   selector:

@@ -1,11 +1,11 @@
-# App of Apps: argocd/ 의 AppProject · Application(base · envoy-gateway · was · web · gateway)을 ArgoCD 가 관리한다
+# App of Apps: argocd/ 의 AppProject · Application(cluster · base · envoy-gateway · was · web · gateway)을 ArgoCD 가 관리한다
 # 참고용 정의: 직접 kubectl apply 하지 않는다. 같은 이름의 Application 을 aws-3-bootstrap/helm-bootstrap(Terraform)이 등록한다
 # root 설정은 helm-bootstrap/values/argocd-apps.yaml 에서 바꾼다
 # 이후 argocd/ 를 바꾸면 main 머지만으로 반영된다 (root.yaml 자신은 제외)
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: petclinic-root
+  name: vitapet-root
   namespace: argocd
 spec:
   project: default
