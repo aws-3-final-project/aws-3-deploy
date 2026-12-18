@@ -46,3 +46,50 @@ spec:
   disruption:
     consolidationPolicy: WhenEmptyOrUnderutilized
     consolidateAfter: 5m
+---
+# 모니터링 노드 (아키텍처: AZ c = monitoring)
+# AZ c 에만 뜨고 label role=monitoring, taint role=monitoring:NoSchedule 을 가진다
+#   모니터링 add-on(addons/*/values.yaml)은 nodeSelector · tolerations 로 이 노드에만 뜬다
+#   was · web 은 toleration 이 없어 이 노드에 뜨지 않는다 (taint 로 워크로드 차단)
+#   수집용 DaemonSet(node-exporter, 이후 Fluent Bit)은 toleration 으로 이 노드에도 뜬다
+# NodeClass vitapet 을 같이 쓴다: private-app 서브넷 2a · 2b · 2c 중 2c 만 고른다
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: monitoring
+spec:
+  template:
+    metadata:
+      labels:
+        role: monitoring
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: vitapet
+      taints:
+        - key: role
+          value: monitoring
+          effect: NoSchedule
+      requirements:
+        # 모니터링 존. Prometheus EBS 볼륨도 이 AZ 에 만들어진다 (EBS 는 AZ 를 넘지 못한다)
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values: ["ap-northeast-2c"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        # Prometheus 가 메모리 위주라 범용(m) · 버스터블(t)
+        - key: eks.amazonaws.com/instance-category
+          operator: In
+          values: ["t", "m"]
+  # 모니터링 노드 vCPU 합계 상한 (비용 제한, vitapet 상한과 별도)
+  limits:
+    cpu: "4"
+  disruption:
+    # 노드가 바뀔 때마다 Prometheus 수집이 끊기므로 빈 노드만 정리한다
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: 10m

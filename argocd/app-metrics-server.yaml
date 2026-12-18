@@ -1,0 +1,39 @@
+# metrics-server: kubectl top · HPA 용 리소스 메트릭 API
+# 소스 두 개: 업스트림 Helm 차트(버전 고정) + 이 저장소의 values(addons/metrics-server/values.yaml)
+# AppProject monitoring(wave -3) 다음, 다른 앱과 무관하므로 wave -1
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metrics-server
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  # Application 을 지우면 배포한 리소스도 함께 지운다
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: monitoring
+  sources:
+    - repoURL: https://kubernetes-sigs.github.io/metrics-server/
+      chart: metrics-server
+      targetRevision: 3.14.0
+      helm:
+        releaseName: metrics-server
+        valueFiles:
+          - $values/addons/metrics-server/values.yaml
+    - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

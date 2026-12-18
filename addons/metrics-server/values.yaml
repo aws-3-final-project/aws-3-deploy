@@ -1,0 +1,25 @@
+# metrics-server Helm values: chart metrics-server/metrics-server 3.14.0 (metrics-server v0.9.0)
+# kubectl top · HPA 가 쓰는 리소스 메트릭 API(metrics.k8s.io)를 제공한다
+# Application: argocd/app-metrics-server.yaml (namespace kube-system)
+
+# 기본 인수(defaultArgs)를 그대로 쓴다
+# kubelet 인증서 검증 실패(x509)가 로그에서 확인될 때만 아래 주석을 푼다
+args: []
+#  - --kubelet-insecure-tls
+
+# 아키텍처: Metrics Server 는 Monitoring Node(AZ c)에 둔다
+# label · taint 는 cluster/nodepool.yaml 의 NodePool monitoring 과 같다
+nodeSelector:
+  role: monitoring
+tolerations:
+  - key: role
+    operator: Equal
+    value: monitoring
+    effect: NoSchedule
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
