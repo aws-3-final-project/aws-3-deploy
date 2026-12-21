@@ -39,8 +39,8 @@ spec:
           # ip 타깃은 기본값이 꺼짐이라 Envoy에 NLB 사설 IP만 보인다. IP별 요청 제한(api-rate-limit)에 필요하다
           service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: preserve_client_ip.enabled=true
           # 443은 NLB가 ACM 인증서로 TLS를 풀고 Envoy에는 HTTP로 넘긴다 (80은 TCP 그대로)
-          # ARN: aws-3-terraform shared 스택 output acm_certificate_arn (ap-northeast-2, Issued 상태여야 함)
-          service.beta.kubernetes.io/aws-load-balancer-ssl-cert: <ACM_CERTIFICATE_ARN>
+          # ARN: aws-3-terraform shared 스택 output acm_certificate_arn (vitapet.site + *.vitapet.site, ap-northeast-2, Issued)
+          service.beta.kubernetes.io/aws-load-balancer-ssl-cert: arn:aws:acm:ap-northeast-2:852138520988:certificate/49a162f6-ebe7-41cb-a6b1-4ca15eac5746
           service.beta.kubernetes.io/aws-load-balancer-ssl-ports: "443"
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -62,14 +62,32 @@ metadata:
   namespace: vitapet
 spec:
   gatewayClassName: eg
+  # 경로: / → web, /api → was (이 파일), /grafana → Grafana (monitoring), /argocd → Argo CD (argocd)
+  # 다른 namespace 의 HTTPRoute 는 아래 allowedRoutes 에 있는 namespace 에서만 붙을 수 있다
   listeners:
     - name: http
       protocol: HTTP
       port: 80
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [vitapet, monitoring, argocd]
     # NLB가 TLS를 종료하므로 443도 Envoy 입장에서는 HTTP다
     - name: https
       protocol: HTTP
       port: 443
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [vitapet, monitoring, argocd]
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

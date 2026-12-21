@@ -27,7 +27,6 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 Pod Identity�
 │   ├── was/        # WAS 차트 (values.yaml + values-eks.yaml)
 │   ├── web/        # WEB 차트 (values.yaml + values-eks.yaml)
 │   └── redis/      # Redis 차트: WAS 로그인 세션 (Spring Session)
-├── ops/db-init/    # vitapet.sql 을 RDS 에 한 번 적용하는 Job (ArgoCD 가 배포하지 않음)
 ├── cluster/        # nodepool.yaml: NodeClass · NodePool (EKS Auto Mode 노드)
 ├── argocd/
 │   ├── root.yaml               # App of Apps 참고용 정의 (직접 적용하지 않음, 등록은 helm-bootstrap)
@@ -81,7 +80,7 @@ aws-3-web / aws-3-was  main push
    kubectl get nodeclass,nodepool   # READY 가 True
    ```
 
-5. Secrets Manager 에 비밀 값을 넣습니다 (아래 "비밀 값 준비"). ArgoCD 설치 뒤에는 "DB 스키마 적용"을 한 번 합니다. 둘 다 끝나야 WAS 와 Redis 가 뜹니다.
+5. Secrets Manager 에 비밀 값을 넣습니다 (아래 "비밀 값 준비"). 값이 있어야 WAS 와 Redis 가 뜹니다.
 6. `aws-3-bootstrap/helm-bootstrap`(Git에 없는 로컬 전용 Terraform)으로 ArgoCD와 root Application `vitapet-root`를 함께 설치합니다. EKS 클러스터가 먼저 있어야 하며, 사전 조건과 접속 방법은 `aws-3-bootstrap/README.md`의 helm-bootstrap 항목에 있습니다.
 
 ```bash
@@ -129,19 +128,6 @@ kubectl -n monitoring get externalsecret
 - Grafana 비밀번호도 환경변수로 읽으므로, 바꾸면 Grafana 를 다시 시작합니다 (`kubectl -n monitoring rollout restart deploy/monitoring-grafana`). 로그인 비밀번호는 `aws secretsmanager get-secret-value --secret-id kdt6-aws3-final-prod-secret-grafana-admin` 으로 봅니다.
 - Redis 는 디스크에 저장하지 않습니다. Redis Pod 가 다시 뜨면 모든 사용자가 다시 로그인합니다.
 
-### DB 스키마 적용
-
-빈 RDS 의 `vitapet` DB 에 `aws-3-was`의 `src/main/resources/db/mysql/vitapet.sql`을 한 번 적용합니다. WAS 는 시작할 때 테이블을 만들지 않고 검사만 합니다 (`ddl-auto=validate`).
-[`ops/db-init/job.yaml`](ops/db-init/job.yaml)이 WAS 와 같은 경로(Pod Identity → RDS Proxy IAM 인증)로 접속합니다. 테이블이 이미 있으면 아무것도 하지 않습니다.
-
-```bash
-kubectl -n vitapet create configmap vitapet-sql \
-  --from-file=vitapet.sql=../aws-3-was/src/main/resources/db/mysql/vitapet.sql
-kubectl apply -f ops/db-init/job.yaml
-kubectl -n vitapet logs -f job/vitapet-db-init -c mysql   # "적용 완료" 와 테이블 목록
-kubectl -n vitapet delete job/vitapet-db-init configmap/vitapet-sql configmap/vitapet-db-init
-```
-
 ### 확인
 
 ```bash
@@ -151,6 +137,11 @@ kubectl -n vitapet get gateway vitapet-gw   # NLB 주소
 H=<NLB 주소>
 curl -s -o /dev/null -w "%{http_code}\n" http://$H/      # 200
 curl -s "http://$H/api/owners?size=1"                     # WAS · RDS 응답
+
+# 도메인 (Route 53 vitapet.site → NLB, 443 은 NLB 가 ACM 인증서로 TLS 종료)
+curl -s -o /dev/null -w "%{http_code}\n" https://vitapet.site/                 # web
+curl -s -o /dev/null -w "%{http_code}\n" https://vitapet.site/grafana/login    # Grafana (monitoring)
+curl -s -o /dev/null -w "%{http_code}\n" https://vitapet.site/argocd/          # Argo CD (helm-bootstrap 의 server.httproute)
 ```
 
 NLB가 처음 만들어지면 DNS가 퍼지고 대상이 healthy가 될 때까지 몇 분 걸립니다.

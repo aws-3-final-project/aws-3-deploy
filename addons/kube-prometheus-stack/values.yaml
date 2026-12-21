@@ -159,7 +159,23 @@ grafana:
   serviceAccount:
     # Pod Identity 연결 대상이므로 이름을 고정한다 (releaseName 이 바뀌어도 유지)
     name: grafana
+  # 외부 접속: https://vitapet.site/grafana (Envoy Gateway vitapet-gw → 이 chart 가 만드는 HTTPRoute)
+  #   Grafana 가 /grafana 아래에서 직접 응답한다 (serve_from_sub_path). 그래서 경로를 rewrite 하지 않는다
+  route:
+    main:
+      enabled: true
+      parentRefs:
+        - name: vitapet-gw
+          namespace: vitapet
+      matches:
+        - path:
+            type: PathPrefix
+            value: /grafana
   grafana.ini:
+    server:
+      domain: vitapet.site
+      root_url: https://vitapet.site/grafana
+      serve_from_sub_path: true
     plugins:
       # Grafana 13 은 파드 환경 변수를 플러그인 프로세스에 넘기지 않는다
       # Pod Identity 자격 증명(AWS_CONTAINER_CREDENTIALS_FULL_URI 등)이 환경 변수로 들어오므로 cloudwatch 에만 넘긴다
