@@ -136,7 +136,7 @@ alertmanager:
         memory: 128Mi
 
 grafana:
-  # 관리자 계정 Secret 은 Git 에 두지 않는다. 첫 동기화 전에 kubectl 로 만든다 (팀장 요청 항목)
+  # 관리자 계정 Secret 은 Git 에 두지 않는다. Secrets Manager 에서 ESO 가 만든다 (secrets/grafana-admin.yaml)
   #   namespace monitoring, Secret grafana-admin, 키 admin-user · admin-password
   # chart 가 만드는 Secret 은 렌더링마다 비밀번호가 바뀌어 ArgoCD 에서 OutOfSync 가 반복된다
   admin:

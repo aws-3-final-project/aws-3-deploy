@@ -1,10 +1,12 @@
 # kube-prometheus-stack: Prometheus · Alertmanager · Grafana · kube-state-metrics · node-exporter + Prometheus Operator CRD
-# 소스 세 개: 업스트림 Helm 차트(버전 고정) + 이 저장소의 values(addons/kube-prometheus-stack/values.yaml)
+# 소스 네 개: 업스트림 Helm 차트(버전 고정) + 이 저장소의 values(addons/kube-prometheus-stack/values.yaml)
 #   + 대시보드(addons/kube-prometheus-stack/dashboards, kustomize)
+#   + Grafana 관리자 계정 ExternalSecret(addons/kube-prometheus-stack/secrets)
 # CRD(ServiceMonitor · PrometheusRule)를 만들므로 그것을 쓰는 앱(was 차트 monitoring, extras wave 2)보다 앞인 wave -1
 #
-# 첫 동기화 전 필요: monitoring namespace 의 Secret grafana-admin (kubectl, 팀장 요청 항목)
-#   Secret 이 없으면 Grafana Pod 가 CreateContainerConfigError 로 멈추고, 만들면 재시도로 풀린다
+# Grafana 관리자 계정은 Secrets Manager(kdt6-aws3-final-prod-secret-grafana-admin)에서 ESO 가 Secret grafana-admin 으로 만든다
+#   External Secrets Operator(wave -2)가 먼저 있어야 한다. 값이 비어 있으면 Grafana Pod 가
+#   CreateContainerConfigError 로 멈추고, README "비밀 값 준비"대로 값을 넣으면 재시도로 풀린다
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -32,6 +34,10 @@ spec:
     - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
       targetRevision: main
       path: addons/kube-prometheus-stack/dashboards
+    # Grafana 관리자 계정 (SecretStore · ExternalSecret grafana-admin)
+    - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+      targetRevision: main
+      path: addons/kube-prometheus-stack/secrets
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
