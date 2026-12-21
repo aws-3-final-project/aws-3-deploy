@@ -73,7 +73,7 @@ aws-3-web / aws-3-was  main push
 2. ECR 저장소 `aws-3-web` · `aws-3-was`는 `aws-3-terraform`이 만듭니다. EKS 노드 IAM Role에 `AmazonEC2ContainerRegistryPullOnly` 정책이 있어야 이미지를 받을 수 있습니다.
 3. `aws-3-terraform`(platform)에 Pod Identity 연결 두 개가 있어야 합니다.
    - `vitapet`/`was` → `kdt6-aws3-final-prod-iamrole-was`: 없으면 WAS 가 DB 에 로그인하지 못합니다.
-   - `external-secrets`/`external-secrets` → `kdt6-aws3-final-prod-iamrole-external-secrets`: 없으면 Secret `was-keys` · `redis-auth`가 만들어지지 않습니다.
+   - `external-secrets`/`external-secrets` → `kdt6-aws3-final-prod-iamrole-external-secrets`: 없으면 Secret `was-keys` · `redis-auth` · `grafana-admin`이 만들어지지 않습니다.
 4. ArgoCD보다 먼저 노드풀을 직접 적용합니다. 클러스터에 기본 노드풀이 없어, 이것 없이는 ArgoCD Pod도 뜨지 않습니다. API가 프라이빗이라 platform-admin 역할과 SSM 터널로 접속합니다.
 
    ```bash
@@ -102,26 +102,31 @@ terraform apply -var-file=env.dev.tfvars
 
 ### 비밀 값 준비
 
-비밀 값의 원본은 AWS Secrets Manager 에 둡니다. Secret 은 `aws-3-terraform`(platform)이 빈 상태로 만들고, 값은 처음 한 번 CLI 로 넣습니다. Terraform 으로 값을 만들면 state 에 평문으로 남고, 다시 만들어지면 암호화 키가 바뀌기 때문입니다.
-클러스터에는 External Secrets Operator 가 같은 값을 K8s Secret 으로 옮깁니다 (`apps/secrets`, 1시간마다 다시 읽음).
+비밀 값의 원본은 AWS Secrets Manager 에 둡니다. Secret 은 `aws-3-terraform`(shared)이 빈 상태로 만들고, 값은 처음 한 번 CLI 로 넣습니다. Terraform 으로 값을 만들면 state 에 평문으로 남고, 다시 만들어지면 암호화 키가 바뀌기 때문입니다.
+클러스터에는 External Secrets Operator 가 같은 값을 K8s Secret 으로 옮깁니다 (`apps/secrets`, `addons/kube-prometheus-stack/secrets`, 1시간마다 다시 읽음).
 
 | Secrets Manager | 값 (JSON) | K8s Secret | 쓰는 곳 |
 |---|---|---|---|
 | `kdt6-aws3-final-prod-secret-was-keys` | `VITAPET_ENCRYPTION_KEY` (AES-256-GCM), `VITAPET_PHONE_KEY` (전화번호 검색 HMAC) | `was-keys` | was (`keysSecret`) |
 | `kdt6-aws3-final-prod-secret-redis-auth` | `password` | `redis-auth` | redis (`requirepass`), was (`SPRING_DATA_REDIS_PASSWORD`) |
+| `kdt6-aws3-final-prod-secret-grafana-admin` | `admin-user`, `admin-password` | `grafana-admin` (monitoring) | Grafana 관리자 로그인 |
 
 ```bash
 aws secretsmanager put-secret-value --secret-id kdt6-aws3-final-prod-secret-was-keys \
   --secret-string "{\"VITAPET_ENCRYPTION_KEY\":\"$(openssl rand -base64 32)\",\"VITAPET_PHONE_KEY\":\"$(openssl rand -base64 32)\"}"
 aws secretsmanager put-secret-value --secret-id kdt6-aws3-final-prod-secret-redis-auth \
   --secret-string "{\"password\":\"$(openssl rand -hex 32)\"}"
+aws secretsmanager put-secret-value --secret-id kdt6-aws3-final-prod-secret-grafana-admin \
+  --secret-string "{\"admin-user\":\"admin\",\"admin-password\":\"$(openssl rand -base64 24)\"}"
 
 kubectl -n vitapet get externalsecret   # STATUS SecretSynced, READY True
+kubectl -n monitoring get externalsecret
 ```
 
 - **암호화 키는 처음 한 번만 넣습니다.** 이미 값이 있으면 다시 실행하지 않습니다. 키가 바뀌면 DB 에 저장된 암호화 데이터를 읽을 수 없습니다. 두 키는 서로 달라야 합니다.
 - Redis 비밀번호를 바꾸면 1시간 안에 Secret 이 바뀌지만, 환경변수로 읽으므로 redis · was Pod 를 다시 시작해야 적용됩니다 (`kubectl -n vitapet rollout restart deploy/redis deploy/was`).
 - Secret 이 없으면 was · redis Pod 가 `CreateContainerConfigError`로 멈춥니다. `kubectl -n vitapet describe externalsecret`으로 원인을 봅니다.
+- Grafana 비밀번호도 환경변수로 읽으므로, 바꾸면 Grafana 를 다시 시작합니다 (`kubectl -n monitoring rollout restart deploy/monitoring-grafana`). 로그인 비밀번호는 `aws secretsmanager get-secret-value --secret-id kdt6-aws3-final-prod-secret-grafana-admin` 으로 봅니다.
 - Redis 는 디스크에 저장하지 않습니다. Redis Pod 가 다시 뜨면 모든 사용자가 다시 로그인합니다.
 
 ### DB 스키마 적용
