@@ -1,0 +1,45 @@
+# kube-prometheus-stack values: Prometheus (HA 2개 · 15일 보관 · EBS PVC)
+# chart prometheus-community/kube-prometheus-stack 94.7.1, Application argocd/app-kube-prometheus-stack.yaml
+# 파일 목록과 순서는 Application 의 valueFiles 에 있다. 같은 최상위 키를 두 파일에 나눠 쓰지 않는다
+
+prometheus:
+  prometheusSpec:
+    # StatefulSet 2개(HA). 같은 대상을 각각 수집하고, 알림 중복은 Alertmanager 가 없앤다
+    replicas: 2
+
+    # 15일 보관. Pod 마다 EBS gp3 20GB PVC 1개 (AWS Backup 일일 스냅샷 대상)
+    # retentionSize 는 디스크가 가득 차기 전에 오래된 블록부터 지우도록 용량의 약 85%
+    retention: 15d
+    retentionSize: 17GB
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: monitoring-gp3
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 20Gi
+
+    nodeSelector:
+      role: monitoring
+    tolerations:
+      - key: role
+        operator: Equal
+        value: monitoring
+        effect: NoSchedule
+
+    # 릴리스 레이블이 없는 ServiceMonitor · PodMonitor · PrometheusRule 도 선택한다
+    # (apps/was 차트의 servicemonitor · prometheusrule 를 별도 레이블 없이 수집하기 위해)
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    scrapeConfigSelectorNilUsesHelmValues: false
+
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1Gi
+      limits:
+        memory: 2Gi
