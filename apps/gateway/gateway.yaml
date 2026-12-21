@@ -38,6 +38,10 @@ spec:
           service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
           # ip 타깃은 기본값이 꺼짐이라 Envoy에 NLB 사설 IP만 보인다. IP별 요청 제한(api-rate-limit)에 필요하다
           service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: preserve_client_ip.enabled=true
+          # 443은 NLB가 ACM 인증서로 TLS를 풀고 Envoy에는 HTTP로 넘긴다 (80은 TCP 그대로)
+          # ARN: aws-3-terraform shared 스택 output acm_certificate_arn (ap-northeast-2, Issued 상태여야 함)
+          service.beta.kubernetes.io/aws-load-balancer-ssl-cert: <ACM_CERTIFICATE_ARN>
+          service.beta.kubernetes.io/aws-load-balancer-ssl-ports: "443"
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
@@ -62,6 +66,10 @@ spec:
     - name: http
       protocol: HTTP
       port: 80
+    # NLB가 TLS를 종료하므로 443도 Envoy 입장에서는 HTTP다
+    - name: https
+      protocol: HTTP
+      port: 443
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
