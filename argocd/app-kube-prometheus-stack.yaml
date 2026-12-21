@@ -1,0 +1,51 @@
+# kube-prometheus-stack: Prometheus · Alertmanager · Grafana · kube-state-metrics · node-exporter + Prometheus Operator CRD
+# 소스 세 개: 업스트림 Helm 차트(버전 고정) + 이 저장소의 values(addons/kube-prometheus-stack/values.yaml)
+#   + 대시보드(addons/kube-prometheus-stack/dashboards, kustomize)
+# CRD(ServiceMonitor · PrometheusRule)를 만들므로 그것을 쓰는 앱(was 차트 monitoring, extras wave 2)보다 앞인 wave -1
+#
+# 첫 동기화 전 필요: monitoring namespace 의 Secret grafana-admin (kubectl, 팀장 요청 항목)
+#   Secret 이 없으면 Grafana Pod 가 CreateContainerConfigError 로 멈추고, 만들면 재시도로 풀린다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: monitoring
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 94.7.1
+      helm:
+        # 릴리스 이름이 리소스 이름 접두어가 된다 (Service monitoring-kube-prometheus-prometheus)
+        releaseName: monitoring
+        valueFiles:
+          - $values/addons/kube-prometheus-stack/values.yaml
+    - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+      targetRevision: main
+      ref: values
+    # Grafana 대시보드 ConfigMap (kustomize). sidecar 가 label grafana_dashboard=1 로 불러온다
+    - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+      targetRevision: main
+      path: addons/kube-prometheus-stack/dashboards
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # CRD 가 커서(prometheuses 약 840KiB) client-side apply 의 last-applied 어노테이션 한도를 넘는다
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
