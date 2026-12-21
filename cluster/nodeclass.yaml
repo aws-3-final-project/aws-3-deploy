@@ -1,0 +1,19 @@
+# EKS Auto Mode 노드: 클러스터에 기본 노드풀이 없어(node_pools = []) 이 파일이 있어야 노드가 뜬다
+# 첫 적용은 직접 한다: 노드가 있어야 ArgoCD 가 뜨므로 ArgoCD 설치 전에 kubectl apply -f cluster/
+# 그다음부터는 ArgoCD Application vitapet-cluster 가 관리한다
+# 이름 · 태그는 aws-3-terraform(platform · network)이 만든 값과 같아야 한다
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: vitapet
+spec:
+  role: kdt6-aws3-final-prod-iamrole-eks-node
+  # private-app 서브넷 (2a · 2b · 2c)
+  subnetSelectorTerms:
+    - tags:
+        Project: aws3-final
+        Environment: prod
+        kubernetes.io/role/internal-elb: "1"
+  securityGroupSelectorTerms:
+    - tags:
+        Name: kdt6-aws3-final-prod-sg-eks-node
