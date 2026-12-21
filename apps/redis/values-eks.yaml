@@ -1,0 +1,5 @@
+# EKS 전용 덮어쓰기 (ArgoCD Application redis 가 배포)
+# 비밀번호 Secret redis-auth 는 apps/secrets 가 Secrets Manager 에서 가져온다 (README "비밀 값 준비"). was 도 같은 Secret 을 읽는다
+passwordSecret:
+  name: redis-auth
+  key: password

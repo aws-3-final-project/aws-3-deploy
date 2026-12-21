@@ -1,0 +1,6 @@
+apiVersion: v2
+name: redis
+description: VitaPet 로그인 세션 저장소 (Spring Session Data Redis용 단일 Redis)
+type: application
+version: 0.1.0
+appVersion: "7.4.12"

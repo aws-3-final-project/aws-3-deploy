@@ -1,0 +1,49 @@
+# Service 이름이 곧 DNS 이름이다. was 차트의 redis.host 와 맞춘다
+name: redis
+
+# 단일 primary 로만 쓴다 (aws-3-was README). 늘리지 않는다
+image:
+  repository: redis
+  tag: "7.4.12-alpine"
+  pullPolicy: IfNotPresent
+
+service:
+  port: 6379
+
+# requirepass 로 쓸 비밀번호 Secret (EKS: apps/secrets 의 redis-auth). name 을 비우면 비밀번호 없이 뜬다 (로컬 렌더링용)
+passwordSecret:
+  name: ""
+  key: password
+
+# 세션만 담는다. 디스크에 저장하지 않으므로 Pod가 다시 뜨면 모두 다시 로그인한다
+# 메모리가 차면 만료 시간이 있는 키(세션)부터 지운다
+maxmemory: 192mb
+maxmemoryPolicy: volatile-lru
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    # maxmemory 보다 넉넉하게 둔다 (복제 버퍼 · 단편화)
+    memory: 256Mi
+
+# redis 이미지의 실행 사용자 (alpine: uid 999, gid 1000)
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 999
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+# 이 label 을 가진 Pod만 접속을 허용한다 (NetworkPolicy)
+# 클러스터에서 네트워크 정책이 켜져 있을 때만 실제로 막힌다
+allowFrom:
+  app.kubernetes.io/name: was

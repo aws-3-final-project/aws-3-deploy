@@ -1,0 +1,39 @@
+# Redis Helm 차트 (values.yaml + values-eks.yaml): was 의 로그인 세션 저장소
+# namespace vitapet 은 vitapet-base(wave -1)가 먼저 만든다. Secret redis-auth 가 없으면 Pod가 뜨지 않는다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: redis
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: vitapet
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: apps/redis
+    helm:
+      releaseName: redis
+      valueFiles:
+        - values-eks.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vitapet
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      - PruneLast=true
+    # vitapet namespace 가 아직 없으면 생길 때까지 재시도
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10

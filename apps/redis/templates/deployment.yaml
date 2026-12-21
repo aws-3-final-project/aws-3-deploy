@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+  labels:
+    app.kubernetes.io/name: {{ .Values.name }}
+    app.kubernetes.io/part-of: vitapet
+    app.kubernetes.io/version: {{ .Values.image.tag | quote }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  # 세션 저장소는 하나여야 한다. 둘이 되면 Pod마다 다른 세션을 보게 된다
+  replicas: 1
+  # 교체할 때도 두 개가 함께 뜨지 않게 이전 Pod를 먼저 내린다
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Values.name }}
+        app.kubernetes.io/part-of: vitapet
+    spec:
+      serviceAccountName: {{ .Values.name }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: redis
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          {{- with .Values.passwordSecret }}
+          {{- if .name }}
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .name }}
+                  key: {{ .key }}
+            # redis-cli(probe)가 이 값으로 인증한다
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .name }}
+                  key: {{ .key }}
+          {{- end }}
+          {{- end }}
+          command: ["redis-server"]
+          args:
+            - --port
+            - {{ .Values.service.port | quote }}
+            {{- if .Values.passwordSecret.name }}
+            - --requirepass
+            - $(REDIS_PASSWORD)
+            {{- end }}
+            # Spring Session 인덱스 정리에 필요한 키 만료 · 삭제 이벤트 (aws-3-was README: Egx)
+            - --notify-keyspace-events
+            - Egx
+            # 디스크 저장 끔 (RDB · AOF)
+            - --save
+            - ""
+            - --appendonly
+            - "no"
+            - --maxmemory
+            - {{ .Values.maxmemory | quote }}
+            - --maxmemory-policy
+            - {{ .Values.maxmemoryPolicy | quote }}
+            # WAS 는 CONFIG 명령을 쓰지 않는다 (configure-action=none). 설정을 바꾸지 못하게 막는다
+            - --rename-command
+            - CONFIG
+            - ""
+          ports:
+            - name: redis
+              containerPort: {{ .Values.service.port }}
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli -p {{ .Values.service.port }} ping | grep -q PONG"]
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli -p {{ .Values.service.port }} ping | grep -q PONG"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            # 루트 파일시스템은 읽기 전용. 작업 디렉터리만 쓸 수 있게 한다
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 256Mi
