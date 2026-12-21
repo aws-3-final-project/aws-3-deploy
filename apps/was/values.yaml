@@ -80,6 +80,25 @@ preStopSleepSeconds: 10
 serviceAccount:
   automountToken: false
 
+# 로그인 세션 · CSRF 토큰 저장소 (Spring Session Data Redis). 모든 Pod가 같은 Redis와 namespace를 쓴다
+redis:
+  # apps/redis 의 Service 이름
+  host: redis
+  port: 6379
+  # 클러스터 안 Redis는 평문이다. 관리형(TLS) Redis로 바꾸면 true
+  ssl: false
+  # Redis 키 앞부분. 세션 호환이 깨지는 배포에서는 새 값으로 바꿔 모두 다시 로그인하게 한다
+  sessionNamespace: vitapet:dev:session
+  # Redis 비밀번호 Secret (apps/redis 와 같은 Secret). name 을 비우면 비밀번호 없이 접속한다
+  passwordSecret:
+    name: ""
+    key: password
+
+# 데이터 암호화 키(VITAPET_ENCRYPTION_KEY) · 전화번호 검색 키(VITAPET_PHONE_KEY)를 담은 Secret 이름
+# 값은 git 에 넣지 않는다. EKS 에서는 apps/secrets 가 Secrets Manager 에서 가져온다 (README "비밀 값 준비")
+# 키를 바꾸거나 잃으면 기존 암호화 데이터를 읽을 수 없다. 비우면 넣지 않는다 (WAS가 기동하지 않음)
+keysSecret: ""
+
 # 파일 로그를 PVC(EFS 등)에 쓴다. 켜려면 springProfilesActive에 eks도 넣는다 (eks 프로파일만 파일로 쓴다)
 logs:
   enabled: false

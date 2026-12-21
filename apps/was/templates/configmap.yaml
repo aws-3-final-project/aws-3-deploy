@@ -17,6 +17,11 @@ data:
   APP_ENV: {{ .Values.config.appEnv | quote }}
   TZ: {{ .Values.config.timezone | quote }}
   JAVA_OPTS: {{ .Values.config.javaOpts | quote }}
+  # Spring Session Redis. 비밀번호는 Secret 에서 env 로 넣는다 (deployment.yaml)
+  SPRING_DATA_REDIS_HOST: {{ .Values.redis.host | quote }}
+  SPRING_DATA_REDIS_PORT: {{ .Values.redis.port | quote }}
+  SPRING_DATA_REDIS_SSL_ENABLED: {{ .Values.redis.ssl | quote }}
+  VITAPET_SESSION_NAMESPACE: {{ .Values.redis.sessionNamespace | quote }}
   # ADR-003: readiness에 DB 연결 상태를 포함한다. DB가 준비되기 전에는 트래픽을 받지 않는다
   MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
   MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE: "readinessState,db"

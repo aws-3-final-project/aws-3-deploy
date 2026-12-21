@@ -20,6 +20,14 @@ datasource:
   # 비밀번호를 쓰지 않는다: iam 플러그인이 접속할 때마다 Pod Identity 자격 증명으로 만든 15분 토큰을 비밀번호 자리에 넣는다
   # 차트의 required 검사를 통과시키기 위한 자리표시 값이다 (실제 DB 비밀번호 아님)
   password: "iam-auth"
+# Redis: apps/redis (Service redis:6379, 평문, 비밀번호는 Secret redis-auth)
+redis:
+  sessionNamespace: vitapet:prod:session
+  passwordSecret:
+    name: redis-auth
+    key: password
+# 암호화 키 2개: Secret was-keys (apps/secrets 가 Secrets Manager 에서 가져온다)
+keysSecret: was-keys
 # Pod Identity: aws-3-terraform의 연결(vitapet/was → kdt6-aws3-final-prod-iamrole-was)로 역할을 받는다. SA annotation은 쓰지 않는다
 serviceAccount:
   automountToken: false

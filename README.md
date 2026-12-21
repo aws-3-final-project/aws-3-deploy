@@ -11,17 +11,23 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 Pod Identity�
 |---|---|---|---|
 | was | `apps/was` (Helm) | `aws-3-final-project/aws-3-was` | vitapet |
 | web | `apps/web` (Helm) | `aws-3-final-project/aws-3-web` | vitapet |
+| redis | `apps/redis` (Helm) | - (공식 `redis` 이미지) | vitapet (WAS 로그인 세션 저장소) |
 | vitapet-cluster | `cluster` | - | 클러스터 범위 (NodeClass · NodePool `vitapet`) |
 | vitapet-base | `apps/base` | - | vitapet (namespace) |
+| vitapet-secrets | `apps/secrets` | - | vitapet (Secrets Manager → Secret `was-keys` · `redis-auth`) |
+| external-secrets | Helm `external-secrets` 2.15.0 | - | external-secrets (External Secrets Operator) |
 | vitapet-gateway | `apps/gateway` | - | vitapet, envoy-gateway-system (NLB → Envoy) |
 
 ```
 .
 ├── apps/
 │   ├── base/       # namespace.yaml (PSA restricted)
+│   ├── secrets/    # SecretStore · ExternalSecret (Secrets Manager → K8s Secret)
 │   ├── gateway/    # gateway.yaml: EnvoyProxy · GatewayClass · Gateway · HTTPRoute · BackendTrafficPolicy
 │   ├── was/        # WAS 차트 (values.yaml + values-eks.yaml)
-│   └── web/        # WEB 차트 (values.yaml + values-eks.yaml)
+│   ├── web/        # WEB 차트 (values.yaml + values-eks.yaml)
+│   └── redis/      # Redis 차트: WAS 로그인 세션 (Spring Session)
+├── ops/db-init/    # vitapet.sql 을 RDS 에 한 번 적용하는 Job (ArgoCD 가 배포하지 않음)
 ├── cluster/        # nodepool.yaml: NodeClass · NodePool (EKS Auto Mode 노드)
 ├── argocd/
 │   ├── root.yaml               # App of Apps 참고용 정의 (직접 적용하지 않음, 등록은 helm-bootstrap)
@@ -52,17 +58,22 @@ aws-3-web / aws-3-was  main push
 | -3 | AppProject `vitapet` | 소스는 이 저장소만, 대상은 `vitapet` · `envoy-gateway-system` | - |
 | -2 | Secret `repo-envoyproxy-oci` | Envoy Gateway OCI Helm 저장소 등록 | - |
 | -2 | `vitapet-cluster` | `cluster`. prune 끔 · finalizer 없음 (지워도 노드는 남음) | default |
+| -2 | `external-secrets` | External Secrets Operator + CRD | default |
+| -1 | `vitapet-secrets` | `apps/secrets`. prune 끔 · finalizer 없음 (지워도 Secret 은 남음) | vitapet |
 | -1 | `envoy-gateway` | Envoy Gateway 컨트롤러 + CRD (`helm install eg ...` 대신) | default |
 | -1 | `vitapet-base` | `apps/base`. prune 끔 | vitapet |
 | 0 | `was` | `apps/was` + `values-eks.yaml` | vitapet |
 | 0 | `web` | `apps/web` + `values-eks.yaml` | vitapet |
+| 0 | `redis` | `apps/redis` + `values-eks.yaml` | vitapet |
 | 1 | `vitapet-gateway` | `apps/gateway`. 지우면 NLB도 삭제 | vitapet |
 
 ### 처음 설정
 
 1. 이 저장소에 쓰기 허용 Deploy key를 등록합니다. 개인 키는 `aws-3-web` · `aws-3-was`의 `secrets.DEPLOY_REPO_SSH_KEY`에 넣습니다.
 2. ECR 저장소 `aws-3-web` · `aws-3-was`는 `aws-3-terraform`이 만듭니다. EKS 노드 IAM Role에 `AmazonEC2ContainerRegistryPullOnly` 정책이 있어야 이미지를 받을 수 있습니다.
-3. `aws-3-terraform`에 Pod Identity 연결(`vitapet`/`was` → `kdt6-aws3-final-prod-iamrole-was`)이 있어야 합니다. 없으면 WAS가 DB에 로그인하지 못합니다.
+3. `aws-3-terraform`(platform)에 Pod Identity 연결 두 개가 있어야 합니다.
+   - `vitapet`/`was` → `kdt6-aws3-final-prod-iamrole-was`: 없으면 WAS 가 DB 에 로그인하지 못합니다.
+   - `external-secrets`/`external-secrets` → `kdt6-aws3-final-prod-iamrole-external-secrets`: 없으면 Secret `was-keys` · `redis-auth`가 만들어지지 않습니다.
 4. ArgoCD보다 먼저 노드풀을 직접 적용합니다. 클러스터에 기본 노드풀이 없어, 이것 없이는 ArgoCD Pod도 뜨지 않습니다. API가 프라이빗이라 platform-admin 역할과 SSM 터널로 접속합니다.
 
    ```bash
@@ -70,7 +81,8 @@ aws-3-web / aws-3-was  main push
    kubectl get nodeclass,nodepool   # READY 가 True
    ```
 
-5. `aws-3-bootstrap/helm-bootstrap`(Git에 없는 로컬 전용 Terraform)으로 ArgoCD와 root Application `vitapet-root`를 함께 설치합니다. EKS 클러스터가 먼저 있어야 하며, 사전 조건과 접속 방법은 `aws-3-bootstrap/README.md`의 helm-bootstrap 항목에 있습니다.
+5. Secrets Manager 에 비밀 값을 넣습니다 (아래 "비밀 값 준비"). ArgoCD 설치 뒤에는 "DB 스키마 적용"을 한 번 합니다. 둘 다 끝나야 WAS 와 Redis 가 뜹니다.
+6. `aws-3-bootstrap/helm-bootstrap`(Git에 없는 로컬 전용 Terraform)으로 ArgoCD와 root Application `vitapet-root`를 함께 설치합니다. EKS 클러스터가 먼저 있어야 하며, 사전 조건과 접속 방법은 `aws-3-bootstrap/README.md`의 helm-bootstrap 항목에 있습니다.
 
 ```bash
 cd aws-3-bootstrap/helm-bootstrap
@@ -87,6 +99,43 @@ terraform apply -var-file=env.dev.tfvars
 > ```bash
 > kubectl -n argocd delete application petclinic-web-root --cascade=orphan
 > ```
+
+### 비밀 값 준비
+
+비밀 값의 원본은 AWS Secrets Manager 에 둡니다. Secret 은 `aws-3-terraform`(platform)이 빈 상태로 만들고, 값은 처음 한 번 CLI 로 넣습니다. Terraform 으로 값을 만들면 state 에 평문으로 남고, 다시 만들어지면 암호화 키가 바뀌기 때문입니다.
+클러스터에는 External Secrets Operator 가 같은 값을 K8s Secret 으로 옮깁니다 (`apps/secrets`, 1시간마다 다시 읽음).
+
+| Secrets Manager | 값 (JSON) | K8s Secret | 쓰는 곳 |
+|---|---|---|---|
+| `kdt6-aws3-final-prod-secret-was-keys` | `VITAPET_ENCRYPTION_KEY` (AES-256-GCM), `VITAPET_PHONE_KEY` (전화번호 검색 HMAC) | `was-keys` | was (`keysSecret`) |
+| `kdt6-aws3-final-prod-secret-redis-auth` | `password` | `redis-auth` | redis (`requirepass`), was (`SPRING_DATA_REDIS_PASSWORD`) |
+
+```bash
+aws secretsmanager put-secret-value --secret-id kdt6-aws3-final-prod-secret-was-keys \
+  --secret-string "{\"VITAPET_ENCRYPTION_KEY\":\"$(openssl rand -base64 32)\",\"VITAPET_PHONE_KEY\":\"$(openssl rand -base64 32)\"}"
+aws secretsmanager put-secret-value --secret-id kdt6-aws3-final-prod-secret-redis-auth \
+  --secret-string "{\"password\":\"$(openssl rand -hex 32)\"}"
+
+kubectl -n vitapet get externalsecret   # STATUS SecretSynced, READY True
+```
+
+- **암호화 키는 처음 한 번만 넣습니다.** 이미 값이 있으면 다시 실행하지 않습니다. 키가 바뀌면 DB 에 저장된 암호화 데이터를 읽을 수 없습니다. 두 키는 서로 달라야 합니다.
+- Redis 비밀번호를 바꾸면 1시간 안에 Secret 이 바뀌지만, 환경변수로 읽으므로 redis · was Pod 를 다시 시작해야 적용됩니다 (`kubectl -n vitapet rollout restart deploy/redis deploy/was`).
+- Secret 이 없으면 was · redis Pod 가 `CreateContainerConfigError`로 멈춥니다. `kubectl -n vitapet describe externalsecret`으로 원인을 봅니다.
+- Redis 는 디스크에 저장하지 않습니다. Redis Pod 가 다시 뜨면 모든 사용자가 다시 로그인합니다.
+
+### DB 스키마 적용
+
+빈 RDS 의 `vitapet` DB 에 `aws-3-was`의 `src/main/resources/db/mysql/vitapet.sql`을 한 번 적용합니다. WAS 는 시작할 때 테이블을 만들지 않고 검사만 합니다 (`ddl-auto=validate`).
+[`ops/db-init/job.yaml`](ops/db-init/job.yaml)이 WAS 와 같은 경로(Pod Identity → RDS Proxy IAM 인증)로 접속합니다. 테이블이 이미 있으면 아무것도 하지 않습니다.
+
+```bash
+kubectl -n vitapet create configmap vitapet-sql \
+  --from-file=vitapet.sql=../aws-3-was/src/main/resources/db/mysql/vitapet.sql
+kubectl apply -f ops/db-init/job.yaml
+kubectl -n vitapet logs -f job/vitapet-db-init -c mysql   # "적용 완료" 와 테이블 목록
+kubectl -n vitapet delete job/vitapet-db-init configmap/vitapet-sql configmap/vitapet-db-init
+```
 
 ### 확인
 

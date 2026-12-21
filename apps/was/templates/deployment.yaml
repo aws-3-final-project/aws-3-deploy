@@ -51,8 +51,24 @@ spec:
                 name: {{ .Values.name }}
             - secretRef:
                 name: {{ .Values.name }}
-          {{- if .Values.logs.enabled }}
+            {{- with .Values.keysSecret }}
+            # VITAPET_ENCRYPTION_KEY · VITAPET_PHONE_KEY. 차트 밖에서 만든 Secret 이라 없으면 Pod가 뜨지 않는다
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+          {{- if or .Values.logs.enabled .Values.redis.passwordSecret.name }}
           env:
+          {{- end }}
+          {{- with .Values.redis.passwordSecret }}
+          {{- if .name }}
+            - name: SPRING_DATA_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .name }}
+                  key: {{ .key }}
+          {{- end }}
+          {{- end }}
+          {{- if .Values.logs.enabled }}
             # logback(eks 프로파일)이 ${LOG_DIR}/app.log에 쓴다. 로그 필드 pod에도 들어간다
             - name: POD_NAME
               valueFrom:
