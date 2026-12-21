@@ -30,6 +30,10 @@ spec:
         kind: NodeClass
         name: vitapet
       requirements:
+        # 워크로드 존: 2a · 2b 만 쓴다. 2c 는 ArgoCD · 모니터링 노드 자리
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values: ["ap-northeast-2a", "ap-northeast-2b"]
         # CI가 amd64 이미지만 만든다
         - key: kubernetes.io/arch
           operator: In

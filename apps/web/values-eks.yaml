@@ -8,9 +8,11 @@ image:
 service:
   type: ClusterIP
   port: 8080
-# 노드 대신 AZ 기준으로 나눈다
+# 노드 대신 AZ 기준으로 나눈다 (NodePool vitapet 이 2a · 2b 만 쓰므로 존 하나에 하나씩)
+#   minDomains: 노드가 한 존에만 있어도 존 2개를 채운다. 없으면 노드가 있는 존만 세어 한 노드에 몰린다
 topologySpreadConstraints:
   - maxSkew: 1
+    minDomains: 2
     topologyKey: topology.kubernetes.io/zone
     whenUnsatisfiable: DoNotSchedule
     labelSelector:
