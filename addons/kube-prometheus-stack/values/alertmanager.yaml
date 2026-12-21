@@ -1,0 +1,70 @@
+# kube-prometheus-stack values: Alertmanager (Slack 알림)
+# chart prometheus-community/kube-prometheus-stack 94.7.1, Application argocd/app-kube-prometheus-stack.yaml
+# 파일 목록과 순서는 Application 의 valueFiles 에 있다. 같은 최상위 키를 두 파일에 나눠 쓰지 않는다
+
+alertmanager:
+  enabled: true
+
+  # 알림 경로: Prometheus -> Alertmanager -> Slack (아키텍처 기준)
+  #   AWS 관리형 리소스 알림(CloudWatch Alarm -> SNS -> 이메일)은 terraform 에서 따로 만든다
+  # Slack Incoming Webhook URL 은 Git 에 두지 않는다. kubectl 로 Secret 을 만든다 (팀장 요청 항목)
+  #   namespace monitoring, Secret alertmanager-slack, 키 webhook-url
+  #   Webhook 이 채널에 묶여 있어 channel 은 따로 적지 않는다
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      group_by: ['namespace', 'alertname']
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      receiver: 'null'
+      routes:
+        # Watchdog 는 파이프라인이 살아 있다는 신호로 항상 켜져 있어 보내지 않는다
+        - receiver: 'null'
+          matchers:
+            - alertname = "Watchdog"
+        - receiver: slack
+          matchers:
+            - severity =~ "critical|warning"
+    receivers:
+      - name: 'null'
+      - name: slack
+        slack_configs:
+          - api_url_file: /etc/alertmanager/slack/webhook-url
+            send_resolved: true
+            title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+            text: |-
+              {{ range .Alerts }}*{{ .Labels.severity }}* {{ .Labels.namespace }}
+              {{ .Annotations.summary }}{{ if .Annotations.description }} - {{ .Annotations.description }}{{ end }}
+              {{ end }}
+    templates:
+      - '/etc/alertmanager/config/*.tmpl'
+
+  alertmanagerSpec:
+    retention: 24h
+    # Secret 이 아직 없어도 Alertmanager 는 뜨도록 optional 로 마운트한다
+    #   (alertmanagerSpec.secrets 는 Secret 이 없으면 파드가 시작하지 못함)
+    #   Secret 이 생기기 전에는 Slack 전송만 실패하고 나머지는 동작한다
+    volumes:
+      - name: slack-webhook
+        secret:
+          secretName: alertmanager-slack
+          optional: true
+    volumeMounts:
+      - name: slack-webhook
+        mountPath: /etc/alertmanager/slack
+        readOnly: true
+    nodeSelector:
+      role: monitoring
+    tolerations:
+      - key: role
+        operator: Equal
+        value: monitoring
+        effect: NoSchedule
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
