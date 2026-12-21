@@ -3,7 +3,7 @@
 # 이미지는 aws-3-web CI 가 ECR(aws-3-web) push 후 repository · tag 를 함께 커밋한다
 image:
   repository: 852138520988.dkr.ecr.ap-northeast-2.amazonaws.com/aws-3-web
-  tag: "458a190"
+  tag: "46160e6"
 # 외부 입구는 NLB → Envoy Gateway. web은 클러스터 내부(ClusterIP)에서만 받는다
 service:
   type: ClusterIP
