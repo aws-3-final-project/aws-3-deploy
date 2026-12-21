@@ -159,9 +159,7 @@
           "namespace": "AWS/RDS",
           "metricName": "CPUUtilization",
           "dimensions": {
-            "DBInstanceIdentifier": [
-              "$rds"
-            ]
+            "DBInstanceIdentifier": "$rds"
           },
           "statistic": "Average",
           "period": "",
@@ -221,9 +219,7 @@
           "namespace": "AWS/RDS",
           "metricName": "DatabaseConnections",
           "dimensions": {
-            "DBInstanceIdentifier": [
-              "$rds"
-            ]
+            "DBInstanceIdentifier": "$rds"
           },
           "statistic": "Average",
           "period": "",
@@ -283,9 +279,7 @@
           "namespace": "AWS/RDS",
           "metricName": "FreeableMemory",
           "dimensions": {
-            "DBInstanceIdentifier": [
-              "$rds"
-            ]
+            "DBInstanceIdentifier": "$rds"
           },
           "statistic": "Minimum",
           "period": "",
@@ -345,9 +339,7 @@
           "namespace": "AWS/RDS",
           "metricName": "FreeStorageSpace",
           "dimensions": {
-            "DBInstanceIdentifier": [
-              "$rds"
-            ]
+            "DBInstanceIdentifier": "$rds"
           },
           "statistic": "Minimum",
           "period": "",
@@ -407,9 +399,7 @@
           "namespace": "AWS/RDS",
           "metricName": "ReadLatency",
           "dimensions": {
-            "DBInstanceIdentifier": [
-              "$rds"
-            ]
+            "DBInstanceIdentifier": "$rds"
           },
           "statistic": "Average",
           "period": "",
@@ -431,9 +421,7 @@
           "namespace": "AWS/RDS",
           "metricName": "WriteLatency",
           "dimensions": {
-            "DBInstanceIdentifier": [
-              "$rds"
-            ]
+            "DBInstanceIdentifier": "$rds"
           },
           "statistic": "Average",
           "period": "",
@@ -493,9 +481,7 @@
           "namespace": "AWS/RDS",
           "metricName": "ReadIOPS",
           "dimensions": {
-            "DBInstanceIdentifier": [
-              "$rds"
-            ]
+            "DBInstanceIdentifier": "$rds"
           },
           "statistic": "Average",
           "period": "",
@@ -517,9 +503,7 @@
           "namespace": "AWS/RDS",
           "metricName": "WriteIOPS",
           "dimensions": {
-            "DBInstanceIdentifier": [
-              "$rds"
-            ]
+            "DBInstanceIdentifier": "$rds"
           },
           "statistic": "Average",
           "period": "",
@@ -592,9 +576,7 @@
           "namespace": "AWS/RDS",
           "metricName": "ClientConnections",
           "dimensions": {
-            "ProxyName": [
-              "$proxy"
-            ]
+            "ProxyName": "$proxy"
           },
           "statistic": "Sum",
           "period": "",
@@ -616,9 +598,7 @@
           "namespace": "AWS/RDS",
           "metricName": "DatabaseConnections",
           "dimensions": {
-            "ProxyName": [
-              "$proxy"
-            ]
+            "ProxyName": "$proxy"
           },
           "statistic": "Sum",
           "period": "",
@@ -678,9 +658,7 @@
           "namespace": "AWS/RDS",
           "metricName": "QueryDatabaseResponseLatency",
           "dimensions": {
-            "ProxyName": [
-              "$proxy"
-            ]
+            "ProxyName": "$proxy"
           },
           "statistic": "Average",
           "period": "",
@@ -740,9 +718,7 @@
           "namespace": "AWS/RDS",
           "metricName": "ClientConnectionsSetupFailedAuth",
           "dimensions": {
-            "ProxyName": [
-              "$proxy"
-            ]
+            "ProxyName": "$proxy"
           },
           "statistic": "Sum",
           "period": "",
@@ -815,9 +791,7 @@
           "namespace": "AWS/NetworkELB",
           "metricName": "HealthyHostCount",
           "dimensions": {
-            "LoadBalancer": [
-              "$nlb"
-            ]
+            "LoadBalancer": "$nlb"
           },
           "statistic": "Minimum",
           "period": "",
@@ -839,9 +813,7 @@
           "namespace": "AWS/NetworkELB",
           "metricName": "UnHealthyHostCount",
           "dimensions": {
-            "LoadBalancer": [
-              "$nlb"
-            ]
+            "LoadBalancer": "$nlb"
           },
           "statistic": "Maximum",
           "period": "",
@@ -901,9 +873,7 @@
           "namespace": "AWS/NetworkELB",
           "metricName": "ActiveFlowCount",
           "dimensions": {
-            "LoadBalancer": [
-              "$nlb"
-            ]
+            "LoadBalancer": "$nlb"
           },
           "statistic": "Average",
           "period": "",
@@ -925,9 +895,7 @@
           "namespace": "AWS/NetworkELB",
           "metricName": "NewFlowCount",
           "dimensions": {
-            "LoadBalancer": [
-              "$nlb"
-            ]
+            "LoadBalancer": "$nlb"
           },
           "statistic": "Sum",
           "period": "",
@@ -987,9 +955,7 @@
           "namespace": "AWS/NetworkELB",
           "metricName": "ProcessedBytes",
           "dimensions": {
-            "LoadBalancer": [
-              "$nlb"
-            ]
+            "LoadBalancer": "$nlb"
           },
           "statistic": "Sum",
           "period": "",
@@ -1011,9 +977,7 @@
           "namespace": "AWS/NetworkELB",
           "metricName": "TCP_Target_Reset_Count",
           "dimensions": {
-            "LoadBalancer": [
-              "$nlb"
-            ]
+            "LoadBalancer": "$nlb"
           },
           "statistic": "Sum",
           "period": "",
@@ -1086,9 +1050,7 @@
           "namespace": "AWS/NATGateway",
           "metricName": "ErrorPortAllocation",
           "dimensions": {
-            "NatGatewayId": [
-              "$natgw"
-            ]
+            "NatGatewayId": "$natgw"
           },
           "statistic": "Sum",
           "period": "",
@@ -1148,9 +1110,7 @@
           "namespace": "AWS/NATGateway",
           "metricName": "PacketsDropCount",
           "dimensions": {
-            "NatGatewayId": [
-              "$natgw"
-            ]
+            "NatGatewayId": "$natgw"
           },
           "statistic": "Sum",
           "period": "",
@@ -1210,9 +1170,7 @@
           "namespace": "AWS/NATGateway",
           "metricName": "BytesOutToDestination",
           "dimensions": {
-            "NatGatewayId": [
-              "$natgw"
-            ]
+            "NatGatewayId": "$natgw"
           },
           "statistic": "Sum",
           "period": "",
@@ -1234,9 +1192,7 @@
           "namespace": "AWS/NATGateway",
           "metricName": "ActiveConnectionCount",
           "dimensions": {
-            "NatGatewayId": [
-              "$natgw"
-            ]
+            "NatGatewayId": "$natgw"
           },
           "statistic": "Maximum",
           "period": "",
