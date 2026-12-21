@@ -1,5 +1,6 @@
 # kube-prometheus-stack: Prometheus · Alertmanager · Grafana · kube-state-metrics · node-exporter + Prometheus Operator CRD
-# 소스 두 개: 업스트림 Helm 차트(버전 고정) + 이 저장소의 values(addons/kube-prometheus-stack/values.yaml)
+# 소스 세 개: 업스트림 Helm 차트(버전 고정) + 이 저장소의 values(addons/kube-prometheus-stack/values.yaml)
+#   + 대시보드(addons/kube-prometheus-stack/dashboards, kustomize)
 # CRD(ServiceMonitor · PrometheusRule)를 만들므로 그것을 쓰는 앱(was 차트 monitoring, extras wave 2)보다 앞인 wave -1
 #
 # 첫 동기화 전 필요: monitoring namespace 의 Secret grafana-admin (kubectl, 팀장 요청 항목)
@@ -27,6 +28,10 @@ spec:
     - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
       targetRevision: main
       ref: values
+    # Grafana 대시보드 ConfigMap (kustomize). sidecar 가 label grafana_dashboard=1 로 불러온다
+    - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+      targetRevision: main
+      path: addons/kube-prometheus-stack/dashboards
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

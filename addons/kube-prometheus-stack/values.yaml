@@ -70,8 +70,57 @@ prometheus:
 
 alertmanager:
   enabled: true
+
+  # 알림 경로: Prometheus -> Alertmanager -> Slack (아키텍처 기준)
+  #   AWS 관리형 리소스 알림(CloudWatch Alarm -> SNS -> 이메일)은 terraform 에서 따로 만든다
+  # Slack Incoming Webhook URL 은 Git 에 두지 않는다. kubectl 로 Secret 을 만든다 (팀장 요청 항목)
+  #   namespace monitoring, Secret alertmanager-slack, 키 webhook-url
+  #   Webhook 이 채널에 묶여 있어 channel 은 따로 적지 않는다
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      group_by: ['namespace', 'alertname']
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      receiver: 'null'
+      routes:
+        # Watchdog 는 파이프라인이 살아 있다는 신호로 항상 켜져 있어 보내지 않는다
+        - receiver: 'null'
+          matchers:
+            - alertname = "Watchdog"
+        - receiver: slack
+          matchers:
+            - severity =~ "critical|warning"
+    receivers:
+      - name: 'null'
+      - name: slack
+        slack_configs:
+          - api_url_file: /etc/alertmanager/slack/webhook-url
+            send_resolved: true
+            title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+            text: |-
+              {{ range .Alerts }}*{{ .Labels.severity }}* {{ .Labels.namespace }}
+              {{ .Annotations.summary }}{{ if .Annotations.description }} - {{ .Annotations.description }}{{ end }}
+              {{ end }}
+    templates:
+      - '/etc/alertmanager/config/*.tmpl'
+
   alertmanagerSpec:
     retention: 24h
+    # Secret 이 아직 없어도 Alertmanager 는 뜨도록 optional 로 마운트한다
+    #   (alertmanagerSpec.secrets 는 Secret 이 없으면 파드가 시작하지 못함)
+    #   Secret 이 생기기 전에는 Slack 전송만 실패하고 나머지는 동작한다
+    volumes:
+      - name: slack-webhook
+        secret:
+          secretName: alertmanager-slack
+          optional: true
+    volumeMounts:
+      - name: slack-webhook
+        mountPath: /etc/alertmanager/slack
+        readOnly: true
     nodeSelector:
       role: monitoring
     tolerations:
@@ -100,13 +149,22 @@ grafana:
     enabled: false
 
   # CloudWatch 조회 (RDS · NLB · NAT Gateway · EKS 컨트롤 플레인 기본 지표)
-  # 자격 증명은 Pod Identity: terraform platform 의 aws_eks_pod_identity_association 이
-  #   namespace monitoring, service_account monitoring-grafana 를 가리켜야 한다 (아직 없음, 요청 항목)
+  # 자격 증명은 Pod Identity: terraform platform 의 aws_eks_pod_identity_association "grafana" 가
+  #   namespace monitoring, service_account grafana 를 가리킨다 (아래 serviceAccount.name 과 같아야 한다)
+  #   권한: CloudWatch 지표 · 알람 조회, CloudWatch Logs 조회 (iampolicy-grafana-cloudwatch-read)
   # 연결 전에는 이 데이터소스 조회만 실패하고 나머지는 정상 동작한다
-  # network 스택의 interface endpoint(ecr · eks-auth · logs · ssm)에 CloudWatch 지표 API(monitoring)는 없어 NAT Gateway 를 거친다
+  # 자격 증명은 파드 생성 시 주입되므로 terraform 을 먼저 적용한다. 순서가 바뀌면 Grafana 파드를 다시 시작해야 한다
+  # network 스택의 interface endpoint(monitoring · logs · sts · eks-auth)로 사설망 안에서 조회한다 (NAT 미사용)
+  # 대시보드: addons/kube-prometheus-stack/dashboards (Application 의 세 번째 소스)
   serviceAccount:
     # Pod Identity 연결 대상이므로 이름을 고정한다 (releaseName 이 바뀌어도 유지)
-    name: monitoring-grafana
+    name: grafana
+  grafana.ini:
+    plugins:
+      # Grafana 13 은 파드 환경 변수를 플러그인 프로세스에 넘기지 않는다
+      # Pod Identity 자격 증명(AWS_CONTAINER_CREDENTIALS_FULL_URI 등)이 환경 변수로 들어오므로 cloudwatch 에만 넘긴다
+      # 빠지면 Save & test 가 "no EC2 IMDS role found" 로 실패한다 (로컬 Docker 테스트에서 확인)
+      forward_host_env_vars: cloudwatch
   additionalDataSources:
     - name: CloudWatch
       type: cloudwatch
