@@ -4,7 +4,7 @@
 # 이미지는 aws-3-was CI 가 ECR(aws-3-was) push 후 repository · tag 를 함께 커밋한다
 image:
   repository: 852138520988.dkr.ecr.ap-northeast-2.amazonaws.com/aws-3-was
-  tag: "d106cb0"
+  tag: "0e8abee"
 config:
   # eks 프로파일은 로그를 파일(/logs/app.log)로만 쓰므로 켜지 않는다. mysql 프로파일은 stdout(JSON)으로 쓴다
   springProfilesActive: mysql
