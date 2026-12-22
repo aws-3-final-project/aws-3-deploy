@@ -36,10 +36,10 @@ spec:
         # Prometheus 가 메모리 위주라 범용(m) · 버스터블(t)
         - key: eks.amazonaws.com/instance-category
           operator: In
-          values: ["t", "m"]
+          values: ["m"]
   # 모니터링 노드 vCPU 합계 상한 (비용 제한, vitapet 상한과 별도)
   limits:
-    cpu: "4"
+    cpu: "6"
   disruption:
     # 노드가 바뀔 때마다 Prometheus 수집이 끊기므로 빈 노드만 정리한다
     consolidationPolicy: WhenEmpty

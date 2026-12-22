@@ -23,7 +23,7 @@ spec:
           values: ["on-demand"]
         - key: eks.amazonaws.com/instance-category
           operator: In
-          values: ["t", "c", "m"]
+          values: ["m"]
   # 노드 전체 vCPU 합계 상한 (비용 제한)
   limits:
     cpu: "16"
