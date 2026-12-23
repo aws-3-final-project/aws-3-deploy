@@ -8,6 +8,11 @@ prometheus:
     # Pod 가 재시작되는 동안에는 지표 수집과 알림 평가가 멈춘다 (기존 데이터는 PVC 에 남음)
     replicas: 1
 
+    # 알림에 붙는 이름표. Slack 에서 AWS(메인) · Azure(서브) 중 어디 알림인지 구분한다. Azure 쪽 스택은 azure 로 둔다
+    #   이름을 cluster 로 하지 않는다: Loki 차트가 자기 지표에 cluster=loki 를 붙여서 겹친다
+    externalLabels:
+      cloud: aws
+
     # 15일 보관. EBS gp3 20GB PVC 1개 (AWS Backup 일일 스냅샷 대상)
     # retentionSize 는 디스크가 가득 차기 전에 오래된 블록부터 지우도록 용량의 약 85%
     retention: 15d

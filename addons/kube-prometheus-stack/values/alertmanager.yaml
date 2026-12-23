@@ -6,7 +6,8 @@ alertmanager:
   enabled: true
 
   # 알림 경로: Prometheus -> Alertmanager -> Slack (아키텍처 기준)
-  #   AWS 관리형 리소스 알림(CloudWatch Alarm -> SNS -> 이메일)은 terraform 에서 따로 만든다
+  # DR 기준은 리전 장애다. 이 Alertmanager 도 AWS 리전과 함께 멈추므로 Azure(서브)에도 Alertmanager 를 따로 띄운다
+  #   리전이 통째로 멈춘 것은 이 Alertmanager 가 알릴 수 없다. Azure 쪽이 AWS 를 감시해서 알려야 한다
   # Slack Incoming Webhook URL 은 Git 에 두지 않는다. kubectl 로 Secret 을 만든다 (팀장 요청 항목)
   #   namespace monitoring, Secret alertmanager-slack, 키 webhook-url
   #   Webhook 이 채널에 묶여 있어 channel 은 따로 적지 않는다
@@ -33,7 +34,7 @@ alertmanager:
         slack_configs:
           - api_url_file: /etc/alertmanager/slack/webhook-url
             send_resolved: true
-            title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+            title: '[{{ .CommonLabels.cloud | toUpper }}] [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
             text: |-
               {{ range .Alerts }}*{{ .Labels.severity }}* {{ .Labels.namespace }}
               {{ .Annotations.summary }}{{ if .Annotations.description }} - {{ .Annotations.description }}{{ end }}
