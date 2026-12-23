@@ -49,3 +49,18 @@ prometheus:
         memory: 1Gi
       limits:
         memory: 2Gi
+
+  # ArgoCD 앱 상태(배포 성공 · 실패 · 동기화) 수집. 알림 규칙은 alert-rules.yaml 의 argocd
+  #   ArgoCD 는 다른 저장소가 설치하고 지표용 Service 가 없어서 Pod 에서 직접 읽는다 (PodMonitor)
+  #   앱 상태 지표는 application-controller 에만 있다
+  additionalPodMonitors:
+    - name: argocd-application-controller
+      namespaceSelector:
+        matchNames:
+          - argocd
+      selector:
+        matchLabels:
+          app.kubernetes.io/name: argocd-application-controller
+      podMetricsEndpoints:
+        - port: metrics
+          interval: 30s

@@ -8,7 +8,8 @@
 #   S3 버킷 kdt6-aws3-final-prod-s3-log-852138520988 (아래 bucketNames 와 같아야 한다)
 #   IAM 역할: 이 버킷에 s3:GetObject · PutObject · DeleteObject · ListBucket
 #   Pod Identity 연결: namespace monitoring, service_account loki (아래 serviceAccount.name 과 같아야 한다)
-#   없으면 Loki 가 S3 에 쓰지 못해 로그 저장만 실패한다 (Fluent Bit 은 재시도하며 버퍼에 쌓는다)
+#   없으면 Loki 가 시작하지 못하고(CrashLoopBackOff), 길어지면 Fluent Bit 이 로그를 버린다
+#   버킷 이름이나 권한을 바꿀 때는 terraform 적용이 끝난 것을 확인한 뒤 이 파일을 머지한다
 
 # 단일 실행 모드: 쓰기 · 읽기 · 압축을 Pod 하나가 모두 맡는다
 # 하루 수 GB 이하 로그에 맞는 구성. 늘어나면 SimpleScalable(read · write · backend 분리)로 바꾼다
@@ -68,18 +69,33 @@ loki:
     retention_enabled: true
     delete_request_store: s3
 
+  ingester:  
+    chunk_idle_period: 10m
+    max_chunk_age: 30m
+    wal:
+      # Pod 가 정상 종료될 때 남은 로그를 모두 S3 로 올린다
+      flush_on_shutdown: true
+
   # 로그 패턴 분석 · 블룸 필터는 쓰지 않는다 (메모리 절약)
   pattern_ingester:
     enabled: false
 
 singleBinary:
   replicas: 1
-  # WAL(아직 S3 로 올리지 않은 로그)을 디스크에 둔다. Pod 가 다시 떠도 최근 로그를 잃지 않는다
-  # StorageClass 는 kube-prometheus-stack 이 만든 monitoring-gp3 (EBS gp3, AZ c)
+  # EBS 를 쓰지 않는다. 로그의 원본은 S3 이고, 올리기 전 로그(WAL)만 노드 디스크(emptyDir)에 잠시 둔다
+  #   컨테이너만 재시작하면 WAL 이 남는다. Pod 를 정상 종료하면 남은 로그를 S3 로 올리고 끝낸다 (아래 ingester)
+  #   노드 장애처럼 갑자기 사라지면 아직 올리지 않은 최근 로그(최대 약 30분)를 잃는다
   persistence:
-    enabled: true
-    storageClass: monitoring-gp3
-    size: 10Gi
+    enabled: false
+  extraVolumes:
+    - name: data
+      emptyDir:
+        sizeLimit: 5Gi
+  extraVolumeMounts:
+    - name: data
+      mountPath: /var/loki
+  # 종료할 때 남은 로그를 S3 로 올릴 시간 (기본 30초보다 넉넉히)
+  terminationGracePeriodSeconds: 120
   nodeSelector:
     role: monitoring
   tolerations:

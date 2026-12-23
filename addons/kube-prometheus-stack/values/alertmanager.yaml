@@ -34,11 +34,30 @@ alertmanager:
         slack_configs:
           - api_url_file: /etc/alertmanager/slack/webhook-url
             send_resolved: true
-            title: '[{{ .CommonLabels.cloud | toUpper }}] [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
+            # 발생(빨강)과 해결(초록)을 문구로도 구분한다. 한 메시지에 둘이 섞이면 발생을 먼저 보여 준다
+            # 자세한 로그 보기: 발생 시각 앞뒤 30분의 로그를 Grafana Explore 에서 연다
+            #   검색식은 알림의 logql 어노테이션, 없으면 알림의 namespace · pod 로 만든다
+            #   차트 기본 규칙의 설명(summary · description)은 영어 원문 그대로 나온다
+            title: '[{{ .CommonLabels.cloud | toUpper }}] {{ if eq .Status "firing" }}장애 발생 {{ .Alerts.Firing | len }}건{{ else }}해결됨 {{ .Alerts.Resolved | len }}건{{ end }}: {{ .CommonLabels.alertname }}'
             text: |-
-              {{ range .Alerts }}*{{ .Labels.severity }}* {{ .Labels.namespace }}
-              {{ .Annotations.summary }}{{ if .Annotations.description }} - {{ .Annotations.description }}{{ end }}
+              {{ range .Alerts.Firing -}}
+              *[발생] {{ if eq .Labels.severity "critical" }}심각{{ else }}경고{{ end }}* {{ .Labels.namespace }}{{ if .Labels.pod }} / {{ .Labels.pod }}{{ end }}
+              {{ .Annotations.summary }}{{ if .Annotations.description }}
+              {{ .Annotations.description }}{{ end }}
+              발생 시각: {{ .StartsAt | tz "Asia/Seoul" | date "01-02 15:04" }}
+              {{ $q := .Annotations.logql -}}
+              {{ if and (not $q) .Labels.namespace }}{{ $q = printf "{namespace=%q}" .Labels.namespace }}{{ if .Labels.pod }}{{ $q = printf "%s | pod=%q" $q .Labels.pod }}{{ end }}{{ end -}}
+              {{ if $q }}{{ $panes := printf `{"a":{"datasource":"loki","queries":[{"refId":"A","datasource":{"type":"loki","uid":"loki"},"queryType":"range","expr":%q}],"range":{"from":"%d","to":"%d"}}}` $q (.StartsAt.Add -1800000000000).UnixMilli (.StartsAt.Add 1800000000000).UnixMilli -}}
+              <https://vitapet.site/grafana/explore?schemaVersion=1&orgId=1&panes={{ urlquery $panes }}|자세한 로그 보기 (Grafana)>
               {{ end }}
+
+              {{ end -}}
+              {{ range .Alerts.Resolved -}}
+              *[해결됨]* {{ .Labels.namespace }}{{ if .Labels.pod }} / {{ .Labels.pod }}{{ end }}
+              지금은 정상입니다. 해결된 문제: {{ .Annotations.summary }}
+              {{ .StartsAt | tz "Asia/Seoul" | date "01-02 15:04" }} 발생, {{ .EndsAt | tz "Asia/Seoul" | date "01-02 15:04" }} 해결
+
+              {{ end -}}
     templates:
       - '/etc/alertmanager/config/*.tmpl'
 
