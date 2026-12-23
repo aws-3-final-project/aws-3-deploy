@@ -5,7 +5,7 @@
 # 흐름 (아키텍처): Pod stdout -> Fluent Bit(DaemonSet) -> Loki(Monitoring Node, AZ c) -> S3 Gateway Endpoint -> S3
 #
 # 먼저 있어야 하는 것 (terraform)
-#   S3 버킷 kdt6-aws3-final-prod-s3-loki-852138520988 (아래 bucketNames 와 같아야 한다)
+#   S3 버킷 kdt6-aws3-final-prod-s3-log-852138520988 (아래 bucketNames 와 같아야 한다)
 #   IAM 역할: 이 버킷에 s3:GetObject · PutObject · DeleteObject · ListBucket
 #   Pod Identity 연결: namespace monitoring, service_account loki (아래 serviceAccount.name 과 같아야 한다)
 #   없으면 Loki 가 S3 에 쓰지 못해 로그 저장만 실패한다 (Fluent Bit 은 재시도하며 버퍼에 쌓는다)
@@ -36,8 +36,8 @@ loki:
     type: s3
     # 청크(로그 본문)와 ruler(로그 알림 규칙)를 같은 버킷에 둔다. 이름은 terraform 과 같아야 한다
     bucketNames:
-      chunks: kdt6-aws3-final-prod-s3-loki-852138520988
-      ruler: kdt6-aws3-final-prod-s3-loki-852138520988
+      chunks: kdt6-aws3-final-prod-s3-log-852138520988
+      ruler: kdt6-aws3-final-prod-s3-log-852138520988
     s3:
       # 키를 적지 않는다: AWS SDK 기본 자격 증명 체인이 Pod Identity 를 쓴다
       region: ap-northeast-2
