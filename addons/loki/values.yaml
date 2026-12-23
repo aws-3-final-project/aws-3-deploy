@@ -1,0 +1,138 @@
+# Loki Helm values: chart grafana/loki 7.7.0 (이미지 grafana/loki:3.6.11, chart 의 image.tag 기본값)
+# 로그 저장 · 검색: Fluent Bit 이 보낸 로그를 S3 에 저장하고, Grafana 가 LogQL 로 조회한다
+# Application: argocd/app-loki.yaml (namespace monitoring, releaseName loki)
+#
+# 흐름 (아키텍처): Pod stdout -> Fluent Bit(DaemonSet) -> Loki(Monitoring Node, AZ c) -> S3 Gateway Endpoint -> S3
+#
+# 먼저 있어야 하는 것 (terraform)
+#   S3 버킷 kdt6-aws3-final-prod-s3-loki-852138520988 (아래 bucketNames 와 같아야 한다)
+#   IAM 역할: 이 버킷에 s3:GetObject · PutObject · DeleteObject · ListBucket
+#   Pod Identity 연결: namespace monitoring, service_account loki (아래 serviceAccount.name 과 같아야 한다)
+#   없으면 Loki 가 S3 에 쓰지 못해 로그 저장만 실패한다 (Fluent Bit 은 재시도하며 버퍼에 쌓는다)
+
+# 단일 실행 모드: 쓰기 · 읽기 · 압축을 Pod 하나가 모두 맡는다
+# 하루 수 GB 이하 로그에 맞는 구성. 늘어나면 SimpleScalable(read · write · backend 분리)로 바꾼다
+deploymentMode: SingleBinary
+
+# Pod Identity 연결 대상이므로 이름을 고정한다
+serviceAccount:
+  create: true
+  name: loki
+
+loki:
+  # 로그를 S3 폴더로 나눈다: 테넌트 이름이 버킷의 최상위 폴더가 된다 (was/ · web/ · redis/ · platform/)
+  #   테넌트는 요청의 X-Scope-OrgID 헤더로 정해진다. 보내는 쪽은 Fluent Bit(tenant_id), 읽는 쪽은 Grafana 데이터소스가 붙인다
+  #   로그인 기능이 아니다. 헤더가 없는 요청만 거절한다 (401 no org id)
+  auth_enabled: true
+  # Grafana 에서 여러 폴더를 한 번에 조회한다 (X-Scope-OrgID: was|web|redis|platform)
+  querier:
+    multi_tenant_queries_enabled: true
+
+  commonConfig:
+    # Pod 가 1개이므로 복제하지 않는다. 데이터 내구성은 S3 가 맡는다
+    replication_factor: 1
+
+  storage:
+    type: s3
+    # 청크(로그 본문)와 ruler(로그 알림 규칙)를 같은 버킷에 둔다. 이름은 terraform 과 같아야 한다
+    bucketNames:
+      chunks: kdt6-aws3-final-prod-s3-loki-852138520988
+      ruler: kdt6-aws3-final-prod-s3-loki-852138520988
+    s3:
+      # 키를 적지 않는다: AWS SDK 기본 자격 증명 체인이 Pod Identity 를 쓴다
+      region: ap-northeast-2
+
+  # 저장 형식: TSDB 인덱스 + v13 스키마 (Loki 3.x 권장). from 은 처음 배포하는 날 이전이면 된다
+  # 나중에 형식을 바꿀 때는 이 항목을 고치지 말고 새 from 날짜로 항목을 추가한다
+  schemaConfig:
+    configs:
+      - from: "2026-12-01"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+
+  limits_config:
+    # 보관 기간: Prometheus(15d)와 맞춘다. compactor 가 지난 로그를 S3 에서 지운다
+    retention_period: 360h
+    # Fluent Bit 재시도로 조금 늦게 들어온 로그도 받는다
+    reject_old_samples: true
+    reject_old_samples_max_age: 168h
+    # structured metadata(pod 이름 등)를 받는다 (Fluent Bit structured_metadata)
+    allow_structured_metadata: true
+    volume_enabled: true
+
+  compactor:
+    retention_enabled: true
+    delete_request_store: s3
+
+  # 로그 패턴 분석 · 블룸 필터는 쓰지 않는다 (메모리 절약)
+  pattern_ingester:
+    enabled: false
+
+singleBinary:
+  replicas: 1
+  # WAL(아직 S3 로 올리지 않은 로그)을 디스크에 둔다. Pod 가 다시 떠도 최근 로그를 잃지 않는다
+  # StorageClass 는 kube-prometheus-stack 이 만든 monitoring-gp3 (EBS gp3, AZ c)
+  persistence:
+    enabled: true
+    storageClass: monitoring-gp3
+    size: 10Gi
+  nodeSelector:
+    role: monitoring
+  tolerations:
+    - key: role
+      operator: Equal
+      value: monitoring
+      effect: NoSchedule
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+# SingleBinary 이므로 분리 배포 구성 요소는 0개
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
+
+# 앞단 nginx gateway 를 두지 않는다. Fluent Bit · Grafana 가 Service loki:3100 으로 바로 접속한다
+gateway:
+  enabled: false
+
+# memcached 캐시 2종은 노드 메모리를 많이 쓰므로 끈다 (이 규모에서는 S3 직접 조회로 충분)
+chunksCache:
+  enabled: false
+resultsCache:
+  enabled: false
+
+# 테스트 · 카나리 · 내장 MinIO 는 쓰지 않는다
+lokiCanary:
+  enabled: false
+test:
+  enabled: false
+minio:
+  enabled: false
+
+# ruler 규칙 ConfigMap 을 모으는 sidecar 는 쓰지 않는다 (ClusterRole 이 필요해서 끈다)
+sidecar:
+  rules:
+    enabled: false
+# sidecar 를 끄면 권한 규칙이 빈 ClusterRole 만 남으므로, namespace 범위 Role 로 만든다
+rbac:
+  namespaced: true
+
+# Loki 자체 지표를 Prometheus 가 수집한다 (ServiceMonitor, kube-prometheus-stack 이 모든 namespace 에서 고른다)
+monitoring:
+  serviceMonitor:
+    enabled: true
+  dashboards:
+    enabled: false
+  rules:
+    enabled: false

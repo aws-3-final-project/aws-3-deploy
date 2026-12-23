@@ -1,0 +1,46 @@
+# kube-prometheus-stack values: 추가 알림 규칙 (로그 수집 경로 Fluent Bit · Loki)
+# chart prometheus-community/kube-prometheus-stack 94.7.1, Application argocd/app-kube-prometheus-stack.yaml
+# 파일 목록과 순서는 Application 의 valueFiles 에 있다. 같은 최상위 키를 두 파일에 나눠 쓰지 않는다
+#
+# Pod 재시작 반복 · 노드 장애 · 디스크 부족 같은 일반 규칙은 chart 기본 규칙에 있다. 여기에는 기본 규칙이 모르는 것만 둔다
+# severity 가 critical · warning 이면 Slack 으로 간다 (alertmanager.yaml)
+# 지표는 각 chart 의 ServiceMonitor 가 수집한다 (addons/loki · addons/fluent-bit)
+
+additionalPrometheusRulesMap:
+  logging:
+    groups:
+      - name: logging
+        rules:
+          - alert: LokiDown
+            expr: absent(up{job="monitoring/loki"} == 1)
+            for: 10m
+            labels:
+              severity: critical
+              namespace: monitoring
+            annotations:
+              summary: Loki 가 10분 넘게 응답하지 않는다
+              description: 로그 저장과 검색이 멈췄다. Pod loki-0 상태를 확인한다
+          - alert: LokiS3FlushFailing
+            expr: increase(loki_ingester_chunks_flush_failures_total{job="monitoring/loki"}[15m]) > 0
+            for: 10m
+            labels:
+              severity: critical
+            annotations:
+              summary: Loki 가 S3 에 로그를 저장하지 못하고 있다
+              description: S3 버킷 권한(Pod Identity monitoring/loki)과 Loki 로그의 AccessDenied 를 확인한다
+          - alert: FluentBitDown
+            expr: absent(up{job="fluent-bit"}) or up{job="fluent-bit"} == 0
+            for: 10m
+            labels:
+              severity: warning
+              namespace: monitoring
+            annotations:
+              summary: Fluent Bit 이 10분 넘게 응답하지 않는다
+              description: 이 Pod 가 있는 노드의 로그가 수집되지 않는다 ({{ $labels.pod }})
+          - alert: FluentBitLogsDropped
+            expr: sum by (namespace, pod, name) (increase(fluentbit_output_dropped_records_total{job="fluent-bit"}[15m])) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: Fluent Bit 이 Loki 로 보내지 못한 로그를 버렸다
+              description: '{{ $labels.pod }} 의 출력 {{ $labels.name }}. Loki 상태를 확인한다'

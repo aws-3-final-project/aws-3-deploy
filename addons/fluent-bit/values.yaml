@@ -1,0 +1,139 @@
+# Fluent Bit Helm values: chart fluent/fluent-bit 0.59.1 (Fluent Bit 5.2.2)
+# 로그 수집: 모든 노드의 컨테이너 로그(stdout)를 읽어 쿠버네티스 정보를 붙이고 Loki 로 보낸다
+# Application: argocd/app-fluent-bit.yaml (namespace monitoring, releaseName fluent-bit)
+#
+# 흐름 (아키텍처): Pod stdout -> 노드 /var/log/containers/*.log -> Fluent Bit(이 DaemonSet) -> Loki -> S3 (was · web · redis · platform 폴더)
+# AWS 권한이 필요 없다 (클러스터 안의 Loki 로만 보낸다)
+
+# 노드마다 1개
+kind: DaemonSet
+
+# Workload Node(AZ a · b)와 Monitoring Node(AZ c) 모두에서 로그를 읽어야 하므로 모든 taint 를 견딘다
+tolerations:
+  - operator: Exists
+
+# Auto Mode 노드(Bottlerocket, containerd)의 컨테이너 로그는 /var/log/containers -> /var/log/pods 에 있다
+# 읽기만 하므로 readOnly. docker 경로 · /etc/machine-id(systemd 입력용)는 쓰지 않아 뺀다
+# 확인 필요: Bottlerocket 은 SELinux enforcing 이다. 배포 후 Fluent Bit 로그에 "permission denied" 가 보이면
+#   securityContext.seLinuxOptions 를 추가해야 한다 (문서에 명시가 없어 실제 노드에서 확인)
+daemonSetVolumes:
+  - name: varlog
+    hostPath:
+      path: /var/log
+daemonSetVolumeMounts:
+  - name: varlog
+    mountPath: /var/log
+    readOnly: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+# Fluent Bit 자체 지표(수집 · 전송 건수, 재시도)를 Prometheus 가 수집한다
+serviceMonitor:
+  enabled: true
+
+# helm test 용 Pod 는 ArgoCD 에서 쓰지 않는다
+testFramework:
+  enabled: false
+
+config:
+  service: |
+    [SERVICE]
+        Daemon Off
+        Flush {{ .Values.flush }}
+        Log_Level {{ .Values.logLevel }}
+        Parsers_File /fluent-bit/etc/parsers.conf
+        Parsers_File /fluent-bit/etc/conf/custom_parsers.conf
+        HTTP_Server On
+        HTTP_Listen 0.0.0.0
+        HTTP_Port {{ .Values.metricsPort }}
+        Health_Check On
+
+  # 컨테이너 로그만 읽는다 (노드 systemd 로그는 Auto Mode 노드에 접근할 수 없어 뺀다)
+  # cri 파서: containerd 로그 형식. 여러 줄로 나뉜 긴 로그(스택 트레이스 등)를 한 줄로 합친다
+  # Fluent Bit 자신의 로그는 읽지 않는다 (Loki 장애 시 오류 로그가 다시 수집되는 반복을 막는다)
+  # 메모리 버퍼 5MB: Loki 가 느리거나 멈추면 읽기를 잠시 멈춘다 (노드 메모리 보호)
+  inputs: |
+    [INPUT]
+        Name tail
+        Path /var/log/containers/*.log
+        Exclude_Path /var/log/containers/fluent-bit-*.log
+        multiline.parser cri
+        Tag kube.*
+        Mem_Buf_Limit 5MB
+        Skip_Long_Lines On
+        Refresh_Interval 10
+
+  # 쿠버네티스 정보(namespace · pod · container · label)를 붙인다
+  # Merge_Log: 로그가 JSON 이면 필드로 펼친다 (WAS 는 JSON 로그를 stdout 으로 낸다)
+  # Labels On: app.kubernetes.io/name 라벨을 Loki 이름표로 쓰기 위해 필요
+  filters: |
+    [FILTER]
+        Name kubernetes
+        Match kube.*
+        Merge_Log On
+        Keep_Log Off
+        Labels On
+        Annotations Off
+        K8S-Logging.Parser On
+        K8S-Logging.Exclude On
+
+  # Loki 로 보낸다 (Service loki.monitoring:3100)
+  # tenant_id 가 S3 폴더 이름이 된다: was · web · redis, 나머지(monitoring · argocd · envoy-gateway 등)는 platform
+  #   Tag 는 kube.var.log.containers.<Pod>_<namespace>_<컨테이너>-<ID>.log 이므로 namespace 와 컨테이너 이름으로 고른다
+  #   앱을 추가하면 OUTPUT 을 하나 더 만들고, platform 의 제외 목록과 Grafana 데이터소스 헤더(kube-prometheus-stack/values/grafana.yaml)에도 넣는다
+  # labels(색인되는 이름표)는 값 종류가 적은 것만: job · namespace · container · app
+  # pod · node 처럼 자주 바뀌는 값은 structured_metadata 로 보낸다 (색인되지 않아 Loki 부담이 적고, 검색은 된다)
+  # remove_keys: 이름표로 옮긴 kubernetes 정보는 본문에서 빼서 저장 용량을 줄인다
+  outputs: |
+    [OUTPUT]
+        Name loki
+        Match_Regex ^kube\..*_vitapet_was-
+        Host loki.monitoring.svc.cluster.local
+        Port 3100
+        tenant_id was
+        labels job=fluent-bit, namespace=$kubernetes['namespace_name'], container=$kubernetes['container_name'], app=$kubernetes['labels']['app.kubernetes.io/name']
+        structured_metadata pod=$kubernetes['pod_name'], node=$kubernetes['host']
+        remove_keys kubernetes
+        line_format json
+        Retry_Limit 10
+
+    [OUTPUT]
+        Name loki
+        Match_Regex ^kube\..*_vitapet_web-
+        Host loki.monitoring.svc.cluster.local
+        Port 3100
+        tenant_id web
+        labels job=fluent-bit, namespace=$kubernetes['namespace_name'], container=$kubernetes['container_name'], app=$kubernetes['labels']['app.kubernetes.io/name']
+        structured_metadata pod=$kubernetes['pod_name'], node=$kubernetes['host']
+        remove_keys kubernetes
+        line_format json
+        Retry_Limit 10
+
+    [OUTPUT]
+        Name loki
+        Match_Regex ^kube\..*_vitapet_redis-
+        Host loki.monitoring.svc.cluster.local
+        Port 3100
+        tenant_id redis
+        labels job=fluent-bit, namespace=$kubernetes['namespace_name'], container=$kubernetes['container_name'], app=$kubernetes['labels']['app.kubernetes.io/name']
+        structured_metadata pod=$kubernetes['pod_name'], node=$kubernetes['host']
+        remove_keys kubernetes
+        line_format json
+        Retry_Limit 10
+
+    [OUTPUT]
+        Name loki
+        Match_Regex ^kube\.(?!.*_vitapet_(was|web|redis)-)
+        Host loki.monitoring.svc.cluster.local
+        Port 3100
+        tenant_id platform
+        labels job=fluent-bit, namespace=$kubernetes['namespace_name'], container=$kubernetes['container_name'], app=$kubernetes['labels']['app.kubernetes.io/name']
+        structured_metadata pod=$kubernetes['pod_name'], node=$kubernetes['host']
+        remove_keys kubernetes
+        line_format json
+        Retry_Limit 10

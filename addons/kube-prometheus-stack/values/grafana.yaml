@@ -57,6 +57,18 @@ grafana:
       jsonData:
         authType: default
         defaultRegion: ap-northeast-2
+    # 로그 조회 (addons/loki, Service loki:3100). Explore 에서 LogQL 로 검색한다
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+      # Loki 테넌트(= S3 폴더)를 모두 조회한다. 하나만 볼 때는 {app="was"} 처럼 이름표로 거른다
+      #   값은 비밀이 아니다. Grafana 가 헤더 값을 secureJsonData 에서만 읽어서 여기에 둔다
+      jsonData:
+        httpHeaderName1: X-Scope-OrgID
+      secureJsonData:
+        httpHeaderValue1: was|web|redis|platform
 
   nodeSelector:
     role: monitoring

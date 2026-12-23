@@ -33,6 +33,7 @@ spec:
           - $values/addons/kube-prometheus-stack/values/grafana.yaml
           - $values/addons/kube-prometheus-stack/values/operator.yaml
           - $values/addons/kube-prometheus-stack/values/exporters.yaml
+          - $values/addons/kube-prometheus-stack/values/alert-rules.yaml
     - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
       targetRevision: main
       ref: values

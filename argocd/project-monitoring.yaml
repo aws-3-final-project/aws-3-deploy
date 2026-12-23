@@ -16,6 +16,8 @@ spec:
     - https://github.com/aws-3-final-project/aws-3-deploy.git
     - https://kubernetes-sigs.github.io/metrics-server/
     - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts # Loki
+    - https://fluent.github.io/helm-charts # Fluent Bit
   destinations:
     - server: https://kubernetes.default.svc
       namespace: monitoring

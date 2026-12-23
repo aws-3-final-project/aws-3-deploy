@@ -1,0 +1,38 @@
+# Fluent Bit: 모든 노드의 컨테이너 로그를 Loki 로 보내는 수집기 (DaemonSet)
+# 소스 두 개: 업스트림 Helm 차트(버전 고정) + 이 저장소의 values(addons/fluent-bit/values.yaml)
+# wave 1: Loki(wave 0)가 먼저 떠 있어야 처음부터 전송이 성공한다 (늦게 떠도 재시도한다)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fluent-bit
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: monitoring
+  sources:
+    - repoURL: https://fluent.github.io/helm-charts
+      chart: fluent-bit
+      targetRevision: 0.59.1
+      helm:
+        releaseName: fluent-bit
+        valueFiles:
+          - $values/addons/fluent-bit/values.yaml
+    - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
