@@ -56,8 +56,8 @@ loki:
           period: 24h
 
   limits_config:
-    # 보관 기간: Prometheus(15d)와 맞춘다. compactor 가 지난 로그를 S3 에서 지운다
-    retention_period: 360h
+    # 보관 기간 30일 (멘토 피드백, Prometheus 와 같음). compactor 가 지난 로그를 S3 에서 지운다
+    retention_period: 720h
     # Fluent Bit 재시도로 조금 늦게 들어온 로그도 받는다
     reject_old_samples: true
     reject_old_samples_max_age: 168h
@@ -82,7 +82,6 @@ loki:
 
 singleBinary:
   replicas: 1
-  # EBS 를 쓰지 않는다. 로그의 원본은 S3 이고, 올리기 전 로그(WAL)만 노드 디스크(emptyDir)에 잠시 둔다
   #   컨테이너만 재시작하면 WAL 이 남는다. Pod 를 정상 종료하면 남은 로그를 S3 로 올리고 끝낸다 (아래 ingester)
   #   노드 장애처럼 갑자기 사라지면 아직 올리지 않은 최근 로그(최대 약 30분)를 잃는다
   persistence:

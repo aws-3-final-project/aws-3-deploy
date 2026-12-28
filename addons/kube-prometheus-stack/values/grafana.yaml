@@ -1,4 +1,4 @@
-# kube-prometheus-stack values: Grafana (관리자 계정 · CloudWatch · 외부 접속)
+# kube-prometheus-stack values: Grafana (관리자 계정 · CloudWatch · RDS 와 NLB 알림 · 외부 접속)
 # chart prometheus-community/kube-prometheus-stack 94.7.1, Application argocd/app-kube-prometheus-stack.yaml
 # 파일 목록과 순서는 Application 의 valueFiles 에 있다. 같은 최상위 키를 두 파일에 나눠 쓰지 않는다
 # 대시보드 JSON 은 ../dashboards, 관리자 계정 ExternalSecret 은 ../secrets
@@ -12,7 +12,7 @@ grafana:
     userKey: admin-user
     passwordKey: admin-password
 
-  # Grafana 는 PVC 를 쓰지 않는다. 대시보드 · 데이터소스는 모두 Git(values · ConfigMap)에서 온다
+  # Grafana 는 PVC 를 쓰지 않는다. 대시보드 · 데이터소스 · 알림은 모두 Git(values · ConfigMap)에서 온다
   persistence:
     enabled: false
 
@@ -69,6 +69,233 @@ grafana:
         httpHeaderName1: X-Scope-OrgID
       secureJsonData:
         httpHeaderValue1: was|web|redis|platform
+
+  # RDS · NLB 알림: CloudWatch -> Grafana -> Alertmanager -> Slack
+  #   이 지표는 CloudWatch 에만 있어 Prometheus 가 알릴 수 없다. Grafana 가 판단해서 Alertmanager 로 넘긴다
+  #   Slack 문구와 채널은 클러스터 알림과 같이 alertmanager.yaml 한 곳에서 관리한다
+  #   Grafana 화면에서는 고칠 수 없다. 여기를 고치면 Pod 가 다시 뜨면서 반영된다
+  #   Grafana 가 멈추면 이 알림도 멈춘다. Grafana Pod 이상은 Alertmanager 의 기본 알림으로 안다
+  alerting:
+    contactpoints.yaml:
+      apiVersion: 1
+      contactPoints:
+        - orgId: 1
+          name: alertmanager
+          receivers:
+            - uid: alertmanager
+              type: prometheus-alertmanager
+              settings:
+                url: http://monitoring-kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093
+    policies.yaml:
+      apiVersion: 1
+      policies:
+        # 울리는 동안 1~2분마다 다시 보낸다. Alertmanager 는 5분(resolve_timeout) 동안 신호가 없으면 해결된 것으로 본다
+        #   Slack 에는 Alertmanager 의 repeat_interval(12시간)마다만 반복된다
+        - orgId: 1
+          receiver: alertmanager
+          group_by: ['alertname']
+          group_wait: 5s
+          group_interval: 1m
+          repeat_interval: 1m
+    rules.yaml:
+      apiVersion: 1
+      groups:
+        # summary 의 {{` `}} 는 Helm 이 아니라 Grafana 가 해석하게 감싼 것이다
+        # 5분마다 조회한다. 줄이면 CloudWatch 요금이 늘어난다. 실제 문제보다 5~10분쯤 늦게 울린다
+        # 이름표에 '*' 를 써서 다시 만들어져 이름이 바뀐 NLB 도 찾는다
+        #   matchExact: 이름표가 정확히 이것뿐인 지표만 고른다 (AZ 별로 나뉜 중복 지표를 뺀다)
+        - orgId: 1
+          name: aws
+          folder: AWS
+          interval: 5m
+          rules:
+            - uid: rds-high-cpu
+              title: RDSHighCPU
+              condition: C
+              for: 10m
+              noDataState: KeepLast
+              execErrState: KeepLast
+              labels: {severity: warning, cloud: aws}
+              annotations:
+                summary: 'RDS CPU 사용률이 10분 넘게 80% 를 넘었다 (지금 {{`{{ printf "%.0f" $values.B.Value }}`}}%)'
+                description: '느린 쿼리나 접속 증가를 확인한다. 연결 수와 지연을 함께 본다'
+              data:
+                - refId: A
+                  relativeTimeRange: {from: 1200, to: 0}
+                  datasourceUid: cloudwatch
+                  model:
+                    refId: A
+                    queryMode: Metrics
+                    metricQueryType: 0
+                    metricEditorMode: 0
+                    region: ap-northeast-2
+                    namespace: AWS/RDS
+                    metricName: CPUUtilization
+                    dimensions: {DBInstanceIdentifier: ['*']}
+                    matchExact: true
+                    statistic: Average
+                    period: '300'
+                - &last
+                  refId: B
+                  datasourceUid: __expr__
+                  model: {refId: B, type: reduce, expression: A, reducer: last, settings: {mode: dropNN}}
+                - refId: C
+                  datasourceUid: __expr__
+                  model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: gt, params: [80]}}]}
+            # RDS Proxy 가 약 102개(DB 한도의 80%)까지만 연결한다. 인스턴스나 Proxy 설정을 바꾸면 기준도 바꾼다
+            - uid: rds-too-many-connections
+              title: RDSTooManyConnections
+              condition: C
+              for: 10m
+              noDataState: KeepLast
+              execErrState: KeepLast
+              labels: {severity: warning, cloud: aws}
+              annotations:
+                summary: 'RDS 연결 수가 한도에 가깝다 (지금 {{`{{ printf "%.0f" $values.B.Value }}`}}개, 한도 약 102개)'
+                description: '한도를 넘으면 새 연결이 거절된다. WAS 의 연결 풀 크기와 RDS Proxy 를 확인한다'
+              data:
+                - refId: A
+                  relativeTimeRange: {from: 1200, to: 0}
+                  datasourceUid: cloudwatch
+                  model:
+                    refId: A
+                    queryMode: Metrics
+                    metricQueryType: 0
+                    metricEditorMode: 0
+                    region: ap-northeast-2
+                    namespace: AWS/RDS
+                    metricName: DatabaseConnections
+                    dimensions: {DBInstanceIdentifier: ['*']}
+                    matchExact: true
+                    statistic: Maximum
+                    period: '300'
+                - *last
+                - refId: C
+                  datasourceUid: __expr__
+                  model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: gt, params: [80]}}]}
+            # 저장 공간은 자동으로 늘어난다 (20GB -> 최대 100GB). 30분 넘게 모자라면 자동 확장이 안 된 것이다
+            - uid: rds-low-storage
+              title: RDSLowStorage
+              condition: C
+              for: 30m
+              noDataState: KeepLast
+              execErrState: KeepLast
+              labels: {severity: critical, cloud: aws}
+              annotations:
+                summary: 'RDS 저장 공간이 얼마 남지 않았다 (남은 용량 {{`{{ humanize $values.B.Value }}`}}B)'
+                description: '자동 확장이 되지 않았거나 최대 용량에 닿았다. 가득 차면 DB 가 멈춘다'
+              data:
+                - refId: A
+                  relativeTimeRange: {from: 1200, to: 0}
+                  datasourceUid: cloudwatch
+                  model:
+                    refId: A
+                    queryMode: Metrics
+                    metricQueryType: 0
+                    metricEditorMode: 0
+                    region: ap-northeast-2
+                    namespace: AWS/RDS
+                    metricName: FreeStorageSpace
+                    dimensions: {DBInstanceIdentifier: ['*']}
+                    matchExact: true
+                    statistic: Minimum
+                    period: '300'
+                - *last
+                - refId: C
+                  datasourceUid: __expr__
+                  model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: lt, params: [2000000000]}}]}
+            - uid: nlb-no-healthy-target
+              title: NLBNoHealthyTarget
+              condition: C
+              for: 5m
+              noDataState: KeepLast
+              execErrState: KeepLast
+              labels: {severity: critical, cloud: aws}
+              annotations:
+                summary: 'NLB 에 정상 대상이 하나도 없다. 외부 접속이 안 될 수 있다'
+                description: 'Envoy Gateway Pod(envoy-gateway-system) 상태를 확인한다'
+              data:
+                - refId: A
+                  relativeTimeRange: {from: 1200, to: 0}
+                  datasourceUid: cloudwatch
+                  model:
+                    refId: A
+                    queryMode: Metrics
+                    metricQueryType: 0
+                    metricEditorMode: 0
+                    region: ap-northeast-2
+                    namespace: AWS/NetworkELB
+                    metricName: HealthyHostCount
+                    dimensions: {LoadBalancer: ['*'], TargetGroup: ['*']}
+                    matchExact: true
+                    statistic: Minimum
+                    period: '300'
+                - *last
+                - refId: C
+                  datasourceUid: __expr__
+                  model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: lt, params: [1]}}]}
+            - uid: nlb-unhealthy-target
+              title: NLBUnhealthyTarget
+              condition: C
+              for: 10m
+              noDataState: KeepLast
+              execErrState: KeepLast
+              labels: {severity: warning, cloud: aws}
+              annotations:
+                summary: 'NLB 대상 {{`{{ printf "%.0f" $values.B.Value }}`}}개가 10분 넘게 비정상이다'
+                description: 'Envoy Gateway Pod(envoy-gateway-system) 상태를 확인한다'
+              data:
+                - refId: A
+                  relativeTimeRange: {from: 1200, to: 0}
+                  datasourceUid: cloudwatch
+                  model:
+                    refId: A
+                    queryMode: Metrics
+                    metricQueryType: 0
+                    metricEditorMode: 0
+                    region: ap-northeast-2
+                    namespace: AWS/NetworkELB
+                    metricName: UnHealthyHostCount
+                    dimensions: {LoadBalancer: ['*'], TargetGroup: ['*']}
+                    matchExact: true
+                    statistic: Maximum
+                    period: '300'
+                - *last
+                - refId: C
+                  datasourceUid: __expr__
+                  model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: gt, params: [0]}}]}
+            # 위 알림은 조회에 실패하면 이전 상태를 유지하고, 조회 실패는 이 알림 하나로만 알린다
+            # CPU 는 0 보다 작을 수 없어 값이 있으면 울리지 않는다
+            - uid: cloudwatch-no-data
+              title: CloudWatchNoData
+              condition: C
+              for: 30m
+              noDataState: Alerting
+              execErrState: Alerting
+              labels: {severity: warning, cloud: aws}
+              annotations:
+                summary: 'RDS 와 NLB 지표를 30분 넘게 가져오지 못했다'
+                description: '이 동안 RDS 와 NLB 알림이 울리지 않는다. Grafana 의 CloudWatch 데이터소스와 IAM 권한(Pod Identity monitoring/grafana)을 확인한다'
+              data:
+                - refId: A
+                  relativeTimeRange: {from: 1200, to: 0}
+                  datasourceUid: cloudwatch
+                  model:
+                    refId: A
+                    queryMode: Metrics
+                    metricQueryType: 0
+                    metricEditorMode: 0
+                    region: ap-northeast-2
+                    namespace: AWS/RDS
+                    metricName: CPUUtilization
+                    dimensions: {DBInstanceIdentifier: ['*']}
+                    matchExact: true
+                    statistic: Average
+                    period: '300'
+                - *last
+                - refId: C
+                  datasourceUid: __expr__
+                  model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: lt, params: [0]}}]}
 
   nodeSelector:
     role: monitoring
