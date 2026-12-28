@@ -1,7 +1,7 @@
 # kube-prometheus-stack: Prometheus · Alertmanager · Grafana · kube-state-metrics · node-exporter + Prometheus Operator CRD
 # 소스 네 개: 업스트림 Helm 차트(버전 고정) + 이 저장소의 values(addons/kube-prometheus-stack/values/*.yaml)
 #   + 대시보드(addons/kube-prometheus-stack/dashboards, kustomize)
-#   + Grafana 관리자 계정 ExternalSecret(addons/kube-prometheus-stack/secrets)
+#   + Grafana 관리자 계정 · Slack Webhook ExternalSecret(addons/kube-prometheus-stack/secrets)
 # CRD(ServiceMonitor · PrometheusRule)를 만들므로 그것을 쓰는 앱(was 차트 monitoring, extras wave 2)보다 앞인 wave -1
 #
 # Grafana 관리자 계정은 Secrets Manager(kdt6-aws3-final-prod-secret-grafana-admin)에서 ESO 가 Secret grafana-admin 으로 만든다
@@ -41,7 +41,7 @@ spec:
     - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
       targetRevision: main
       path: addons/kube-prometheus-stack/dashboards
-    # Grafana 관리자 계정 (SecretStore · ExternalSecret grafana-admin)
+    # Secrets Manager 연결 (SecretStore · ExternalSecret grafana-admin · alertmanager-slack)
     - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
       targetRevision: main
       path: addons/kube-prometheus-stack/secrets
