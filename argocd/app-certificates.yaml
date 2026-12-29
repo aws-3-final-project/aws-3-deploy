@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vitapet-certificates
+  namespace: argocd
+  annotations:
+    # HTTP-01 확인에 Gateway 가 필요해 vitapet-gateway(1) 다음에 둔다
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: vitapet
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: apps/certificates
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vitapet
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      # CRD 가 아직 없어도 dry-run 에서 멈추지 않게 한다
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
