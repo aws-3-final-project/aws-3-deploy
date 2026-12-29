@@ -1,0 +1,46 @@
+grafana:
+  # Azure Monitor 를 읽는 관리 ID
+  serviceAccount:
+    annotations:
+      azure.workload.identity/client-id: 7ffbc112-bb77-4134-bec0-dfa76bd7d1d1
+  podLabels:
+    azure.workload.identity/use: "true"
+
+  # Gateway 가 생기기 전까지 port-forward 로 접속한다
+  route:
+    main:
+      enabled: false
+  grafana.ini:
+    server:
+      domain: localhost
+      root_url: http://localhost:3000/grafana
+    azure:
+      workload_identity_enabled: true
+    plugins:
+      # 관리 ID 환경변수를 Azure Monitor 플러그인에 넘긴다
+      forward_host_env_vars: grafana-azure-monitor-datasource
+
+  additionalDataSources:
+    - name: Azure Monitor
+      type: grafana-azure-monitor-datasource
+      uid: azure-monitor
+      access: proxy
+      jsonData:
+        azureAuthType: workloadidentity
+        cloudName: azuremonitor
+        subscriptionId: 2df7b0c5-e05b-448f-ad6d-24a11d7a421e
+    - name: Loki
+      type: loki
+      uid: loki
+      access: proxy
+      url: http://loki.monitoring.svc.cluster.local:3100
+      # 조회할 Loki 테넌트. 비밀 값이 아니다
+      jsonData:
+        httpHeaderName1: X-Scope-OrgID
+      secureJsonData:
+        httpHeaderValue1: was|web|redis|platform
+
+  # RDS · NLB 알림은 EKS 의 Grafana 만 보낸다
+  alerting:
+    rules.yaml:
+      groups: []

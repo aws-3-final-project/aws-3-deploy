@@ -1,0 +1,8 @@
+prometheus:
+  prometheusSpec:
+    externalLabels:
+      cloud: azure
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: managed-csi

@@ -1,0 +1,637 @@
+{
+  "uid": "azure-monitor-overview",
+  "title": "Azure 리소스 (Azure Monitor)",
+  "tags": [
+    "azure",
+    "azure-monitor",
+    "vitapet"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "MySQL (kdt6-aws3-final-prod-mysql)",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU 사용률",
+      "description": "80% 이상이 지속되면 서버 크기 검토",
+      "id": 2,
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "azure-monitor"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "azure-monitor"
+          },
+          "queryType": "Azure Monitor",
+          "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+                "resourceGroup": "kdt6-aws3-final-rg",
+                "resourceName": "kdt6-aws3-final-prod-mysql",
+                "metricNamespace": "microsoft.dbformysql/flexibleservers",
+                "region": "koreacentral"
+              }
+            ],
+            "metricNamespace": "microsoft.dbformysql/flexibleservers",
+            "metricName": "cpu_percent",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "allowedTimeGrainsMs": [],
+            "dimensionFilters": [],
+            "alias": "CPU 사용률"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "메모리 사용률",
+      "description": "",
+      "id": 3,
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "azure-monitor"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "azure-monitor"
+          },
+          "queryType": "Azure Monitor",
+          "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+                "resourceGroup": "kdt6-aws3-final-rg",
+                "resourceName": "kdt6-aws3-final-prod-mysql",
+                "metricNamespace": "microsoft.dbformysql/flexibleservers",
+                "region": "koreacentral"
+              }
+            ],
+            "metricNamespace": "microsoft.dbformysql/flexibleservers",
+            "metricName": "memory_percent",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "allowedTimeGrainsMs": [],
+            "dimensionFilters": [],
+            "alias": "메모리 사용률"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "DB 연결 수",
+      "description": "",
+      "id": 4,
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "azure-monitor"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "azure-monitor"
+          },
+          "queryType": "Azure Monitor",
+          "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+                "resourceGroup": "kdt6-aws3-final-rg",
+                "resourceName": "kdt6-aws3-final-prod-mysql",
+                "metricNamespace": "microsoft.dbformysql/flexibleservers",
+                "region": "koreacentral"
+              }
+            ],
+            "metricNamespace": "microsoft.dbformysql/flexibleservers",
+            "metricName": "active_connections",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "allowedTimeGrainsMs": [],
+            "dimensionFilters": [],
+            "alias": "DB 연결 수"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "저장 공간 사용률",
+      "description": "가득 차면 DB 가 읽기 전용이 된다",
+      "id": 5,
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "azure-monitor"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "azure-monitor"
+          },
+          "queryType": "Azure Monitor",
+          "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+                "resourceGroup": "kdt6-aws3-final-rg",
+                "resourceName": "kdt6-aws3-final-prod-mysql",
+                "metricNamespace": "microsoft.dbformysql/flexibleservers",
+                "region": "koreacentral"
+              }
+            ],
+            "metricNamespace": "microsoft.dbformysql/flexibleservers",
+            "metricName": "storage_percent",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "allowedTimeGrainsMs": [],
+            "dimensionFilters": [],
+            "alias": "저장 공간 사용률"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "IO 사용률",
+      "description": "",
+      "id": 6,
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "azure-monitor"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "azure-monitor"
+          },
+          "queryType": "Azure Monitor",
+          "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+                "resourceGroup": "kdt6-aws3-final-rg",
+                "resourceName": "kdt6-aws3-final-prod-mysql",
+                "metricNamespace": "microsoft.dbformysql/flexibleservers",
+                "region": "koreacentral"
+              }
+            ],
+            "metricNamespace": "microsoft.dbformysql/flexibleservers",
+            "metricName": "io_consumption_percent",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "allowedTimeGrainsMs": [],
+            "dimensionFilters": [],
+            "alias": "IO 사용률"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "복제 지연",
+      "description": "AWS 원본에서 복제할 때만 값이 나온다",
+      "id": 7,
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "azure-monitor"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "azure-monitor"
+          },
+          "queryType": "Azure Monitor",
+          "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+                "resourceGroup": "kdt6-aws3-final-rg",
+                "resourceName": "kdt6-aws3-final-prod-mysql",
+                "metricNamespace": "microsoft.dbformysql/flexibleservers",
+                "region": "koreacentral"
+              }
+            ],
+            "metricNamespace": "microsoft.dbformysql/flexibleservers",
+            "metricName": "replication_lag",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "allowedTimeGrainsMs": [],
+            "dimensionFilters": [],
+            "alias": "복제 지연"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "AKS 노드 (kdt6-aws3-final-prod-aks)",
+      "id": 8,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU 사용률",
+      "description": "",
+      "id": 9,
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "azure-monitor"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "azure-monitor"
+          },
+          "queryType": "Azure Monitor",
+          "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+                "resourceGroup": "kdt6-aws3-final-rg",
+                "resourceName": "kdt6-aws3-final-prod-aks",
+                "metricNamespace": "microsoft.containerservice/managedclusters",
+                "region": "koreacentral"
+              }
+            ],
+            "metricNamespace": "microsoft.containerservice/managedclusters",
+            "metricName": "node_cpu_usage_percentage",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "allowedTimeGrainsMs": [],
+            "dimensionFilters": [],
+            "alias": "CPU 사용률"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "메모리 사용률",
+      "description": "",
+      "id": 10,
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "azure-monitor"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "azure-monitor"
+          },
+          "queryType": "Azure Monitor",
+          "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+                "resourceGroup": "kdt6-aws3-final-rg",
+                "resourceName": "kdt6-aws3-final-prod-aks",
+                "metricNamespace": "microsoft.containerservice/managedclusters",
+                "region": "koreacentral"
+              }
+            ],
+            "metricNamespace": "microsoft.containerservice/managedclusters",
+            "metricName": "node_memory_working_set_percentage",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "allowedTimeGrainsMs": [],
+            "dimensionFilters": [],
+            "alias": "메모리 사용률"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "디스크 사용률",
+      "description": "",
+      "id": 11,
+      "datasource": {
+        "type": "grafana-azure-monitor-datasource",
+        "uid": "azure-monitor"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-azure-monitor-datasource",
+            "uid": "azure-monitor"
+          },
+          "queryType": "Azure Monitor",
+          "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+          "azureMonitor": {
+            "resources": [
+              {
+                "subscription": "2df7b0c5-e05b-448f-ad6d-24a11d7a421e",
+                "resourceGroup": "kdt6-aws3-final-rg",
+                "resourceName": "kdt6-aws3-final-prod-aks",
+                "metricNamespace": "microsoft.containerservice/managedclusters",
+                "region": "koreacentral"
+              }
+            ],
+            "metricNamespace": "microsoft.containerservice/managedclusters",
+            "metricName": "node_disk_usage_percentage",
+            "aggregation": "Maximum",
+            "timeGrain": "auto",
+            "allowedTimeGrainsMs": [],
+            "dimensionFilters": [],
+            "alias": "디스크 사용률"
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 18
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}

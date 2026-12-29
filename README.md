@@ -25,6 +25,7 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 Pod Identity�
 │   ├── project-*.yaml            # AppProject
 │   ├── repo-envoyproxy.yaml      # Envoy Gateway OCI Helm 저장소 등록
 │   └── app-*.yaml                # Application
+├── argocd-aks/                   # AKS 의 ArgoCD 가 읽는 폴더 (모니터링만)
 ├── cluster/                      # 차트: NodeClass · NodePool
 ├── apps/
 │   ├── base/                     # 차트: Namespace vitapet
@@ -37,8 +38,12 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 Pod Identity�
 │   ├── kube-prometheus-stack/
 │   │   ├── values/               # 구성 요소별 values
 │   │   ├── secrets/              # 차트: SecretStore · ExternalSecret
-│   │   └── dashboards/           # 차트: files/*.json 을 Grafana 대시보드로 등록
-│   ├── loki/loki-values.yaml
+│   │   ├── dashboards/           # 차트: files/*.json 을 Grafana 대시보드로 등록
+│   │   ├── values-aks/           # AKS 에서 다른 값만 덮어쓰는 values
+│   │   ├── secrets-aks/          # 차트: Key Vault SecretStore · ExternalSecret
+│   │   └── dashboards-aks/       # 차트: Azure Monitor 대시보드
+│   ├── external-secrets/external-secrets-aks-values.yaml
+│   ├── loki/                     # loki-values.yaml, loki-aks-values.yaml
 │   ├── fluent-bit/fluent-bit-values.yaml
 │   └── metrics-server/metrics-server-values.yaml
 └── .github/workflows/lint.yaml   # 차트 · ArgoCD 매니페스트 검사
@@ -73,6 +78,24 @@ aws-3-web / aws-3-was  main push
 | 0 | `web` | `apps/web` + `values-eks.yaml` | vitapet |
 | 0 | `redis` | `apps/redis` + `values-eks.yaml` | vitapet |
 | 1 | `vitapet-gateway` | `apps/gateway`. 지우면 NLB도 삭제 | vitapet |
+
+### AKS (모니터링)
+
+AKS의 root Application은 `argocd-aks/`를 읽습니다. EKS와 같은 values 위에 AKS 파일을 덮어쓰므로, 공통 설정은 EKS 파일만 고치면 양쪽에 반영됩니다. Helm은 목록을 합치지 않고 통째로 바꾸므로, 아래 목록을 EKS에서 고치면 `values-aks/`도 함께 고칩니다: Alertmanager `receivers`, Grafana `additionalDataSources`, 알림 규칙 `logging`.
+
+| 항목 | EKS | AKS |
+|---|---|---|
+| 비밀 값 | Secrets Manager + Pod Identity | Key Vault + Workload Identity |
+| Prometheus 디스크 | `monitoring-gp3` | `managed-csi` |
+| 로그 저장 | S3 | Azure Disk 20Gi |
+| 클라우드 지표 | CloudWatch | Azure Monitor |
+| Grafana 접속 | `https://vitapet.site/grafana` | port-forward |
+
+`aws-3-terraform`에 `external-secrets`/`external-secrets`와 `monitoring`/`grafana`의 federated credential이 있어야 합니다. 앞의 것이 없으면 Secret `grafana-admin`이 만들어지지 않아 Grafana가 뜨지 않습니다.
+
+```bash
+kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80   # http://localhost:3000/grafana
+```
 
 ### 처음 설정
 

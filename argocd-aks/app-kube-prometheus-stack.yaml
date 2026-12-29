@@ -1,0 +1,58 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: monitoring
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 94.7.1
+      helm:
+        releaseName: monitoring
+        valueFiles:
+          # EKS 와 같은 값
+          - $values/addons/kube-prometheus-stack/values/scrape-exclusions-storageclass.yaml
+          - $values/addons/kube-prometheus-stack/values/prometheus.yaml
+          - $values/addons/kube-prometheus-stack/values/alertmanager.yaml
+          - $values/addons/kube-prometheus-stack/values/grafana.yaml
+          - $values/addons/kube-prometheus-stack/values/prometheus-operator.yaml
+          - $values/addons/kube-prometheus-stack/values/kube-state-metrics-node-exporter.yaml
+          - $values/addons/kube-prometheus-stack/values/prometheus-alert-rules.yaml
+          # AKS 에서 다른 값만 덮어쓴다. 목록은 합쳐지지 않고 통째로 바뀐다
+          - $values/addons/kube-prometheus-stack/values-aks/storageclass-aks.yaml
+          - $values/addons/kube-prometheus-stack/values-aks/prometheus-aks.yaml
+          - $values/addons/kube-prometheus-stack/values-aks/alertmanager-aks.yaml
+          - $values/addons/kube-prometheus-stack/values-aks/grafana-aks.yaml
+          - $values/addons/kube-prometheus-stack/values-aks/prometheus-alert-rules-aks.yaml
+    - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+      targetRevision: main
+      path: addons/kube-prometheus-stack/dashboards-aks
+    - repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+      targetRevision: main
+      path: addons/kube-prometheus-stack/secrets-aks
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # CRD 가 커서 server-side apply 가 필요하다
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

@@ -1,0 +1,2 @@
+# AKS 는 기본 제공 managed-csi 를 쓰므로 EBS StorageClass 를 만들지 않는다
+extraManifests: []

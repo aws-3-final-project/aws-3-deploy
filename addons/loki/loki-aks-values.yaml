@@ -1,0 +1,25 @@
+# S3 대신 Azure Disk 에 저장한다
+loki:
+  storage:
+    type: filesystem
+  schemaConfig:
+    configs:
+      - from: "2026-12-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+  compactor:
+    delete_request_store: filesystem
+
+singleBinary:
+  persistence:
+    enabled: true
+    storageClass: managed-csi
+    size: 20Gi
+    # Loki 를 지워도 로그 디스크는 남긴다
+    enableStatefulSetAutoDeletePVC: false
+  extraVolumes: []
+  extraVolumeMounts: []

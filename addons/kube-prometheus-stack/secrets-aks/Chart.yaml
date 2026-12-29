@@ -1,0 +1,5 @@
+apiVersion: v2
+name: monitoring-secrets-aks
+description: AKS 모니터링 비밀 값 (Key Vault → K8s Secret)
+type: application
+version: 0.1.0

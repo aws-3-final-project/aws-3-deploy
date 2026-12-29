@@ -1,0 +1,45 @@
+# Loki 저장소가 S3 가 아니라 디스크라서 logging 그룹을 통째로 바꾼다. argocd 그룹은 EKS 와 같다
+additionalPrometheusRulesMap:
+  logging:
+    groups:
+      - name: logging
+        rules:
+          - alert: LokiDown
+            expr: absent(up{job="monitoring/loki"} == 1)
+            for: 10m
+            labels:
+              severity: critical
+              namespace: monitoring
+            annotations:
+              summary: Loki 가 10분 넘게 응답하지 않는다
+              description: 로그 저장과 검색이 멈췄다. 이때는 Grafana 에서도 로그가 안 보이므로 kubectl logs loki-0 -n monitoring --previous 로 확인한다
+          - alert: LokiFlushFailing
+            expr: increase(loki_ingester_chunks_flush_failures_total{job="monitoring/loki"}[15m]) > 0
+            for: 10m
+            labels:
+              severity: critical
+            annotations:
+              summary: Loki 가 디스크에 로그를 저장하지 못하고 있다
+              description: 최근 15분 동안 약 {{ $value | humanize }}번 실패했다. 디스크(PVC storage-loki-0) 남은 용량과 Loki 로그를 확인한다
+              logql: '{container="loki"} |~ "level=(warn|error)"'
+          - alert: FluentBitDown
+            expr: absent(up{job="fluent-bit"}) or up{job="fluent-bit"} == 0
+            for: 10m
+            labels:
+              severity: warning
+              namespace: monitoring
+            annotations:
+              summary: Fluent Bit 이 10분 넘게 응답하지 않는다
+              description: 이 Pod 가 있는 노드의 로그가 수집되지 않는다 ({{ $labels.pod }})
+          - alert: FluentBitLogsDropped
+            expr: sum by (namespace, pod, name) (increase(fluentbit_output_dropped_records_total{job="fluent-bit"}[15m])) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: 로그 일부가 저장을 못했음. (Fluent Bit → Loki 전송 실패)
+              # 번호는 fluent-bit-values.yaml 의 OUTPUT 순서와 같다
+              description: >-
+                {{ if eq $labels.name "loki.0" }}was{{ else if eq $labels.name "loki.1" }}web{{ else if eq $labels.name "loki.2" }}redis{{ else if eq $labels.name "loki.3" }}platform{{ else }}{{ $labels.name }}{{ end }}
+                로그가 최근 15분 동안 약 {{ $value | humanize }}건 유실됐다.
+                Loki 가 멈췄거나 로그를 거절한 것이니 아래 링크에서 Loki 의 경고와 오류를 확인한다
+              logql: '{container="loki"} |~ "level=(warn|error)"'
