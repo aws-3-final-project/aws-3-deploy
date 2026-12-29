@@ -1,0 +1,41 @@
+# Let's Encrypt 인증서를 발급하고 자동 갱신한다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  annotations:
+    # Gateway API CRD 를 만드는 envoy-gateway(-1) 다음. CRD 가 없으면 컨트롤러가 기동하지 않는다
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://charts.jetstack.io
+    chart: cert-manager
+    targetRevision: v1.21.4
+    helm:
+      releaseName: cert-manager
+      valuesObject:
+        crds:
+          enabled: true
+        # HTTP-01 확인용 HTTPRoute 를 만들 수 있게 한다
+        config:
+          gatewayAPI:
+            enabled: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # CRD 가 커서 server-side apply 가 필요하다
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
