@@ -1,4 +1,4 @@
-# kube-prometheus-stack values: Prometheus (1개 · 15일 보관 · EBS PVC)
+# kube-prometheus-stack values: Prometheus (1개 · 30일 보관 · EBS PVC)
 # chart prometheus-community/kube-prometheus-stack 94.7.1, Application argocd/app-kube-prometheus-stack.yaml
 # 파일 목록과 순서는 Application 의 valueFiles 에 있다. 같은 최상위 키를 두 파일에 나눠 쓰지 않는다
 
@@ -13,9 +13,9 @@ prometheus:
     externalLabels:
       cloud: aws
 
-    # 15일 보관. EBS gp3 20GB PVC 1개 (AWS Backup 일일 스냅샷 대상)
+    # 30일 보관. EBS gp3 20GB PVC 1개 (AWS Backup 일일 스냅샷 대상)
     # retentionSize 는 디스크가 가득 차기 전에 오래된 블록부터 지우도록 용량의 약 85%
-    retention: 15d
+    retention: 30d
     retentionSize: 17GB
     storageSpec:
       volumeClaimTemplate:
@@ -64,3 +64,25 @@ prometheus:
       podMetricsEndpoints:
         - port: metrics
           interval: 30s
+    # 사용자 요청 수 · 오류 · 응답 시간 (외부 요청의 입구인 Envoy Pod 에서 읽는다. WAS 는 건드리지 않는다)
+    #   포트 metrics(19001)와 /stats/prometheus 는 Envoy Gateway 가 기본으로 연다 (apps/gateway/gateway.yaml 의 vitapet-gw)
+    - name: envoy-proxy
+      namespaceSelector:
+        matchNames:
+          - envoy-gateway-system
+      selector:
+        matchLabels:
+          app.kubernetes.io/name: envoy
+          gateway.envoyproxy.io/owning-gateway-name: vitapet-gw
+      podMetricsEndpoints:
+        - port: metrics
+          path: /stats/prometheus
+          interval: 30s
+          # Pod 마다 약 2,400개가 나와서 쓰는 것만 저장한다
+          #   upstream_rq_xx · upstream_rq_time: 서비스별(envoy_cluster_name) 응답 코드와 응답 시간(ms)
+          #   downstream_rq_xx: 사용자가 받은 응답 코드 전체 (정상 Pod 가 없어 Envoy 가 직접 돌려준 5xx 도 센다)
+          #   local_rate_limit_rate_limited: /api 요청 제한에 걸린 수 (429)
+          metricRelabelings:
+            - sourceLabels: [__name__]
+              regex: envoy_cluster_upstream_rq_xx|envoy_cluster_upstream_rq_time_(bucket|sum|count)|envoy_http_downstream_rq_xx|envoy_http_local_rate_limit_rate_limited
+              action: keep
