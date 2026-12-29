@@ -1,0 +1,12 @@
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: {{ .Values.nodeClass.name }}
+spec:
+  role: {{ .Values.nodeClass.role }}
+  subnetSelectorTerms:
+    - tags:
+        {{- toYaml .Values.nodeClass.subnetTags | nindent 8 }}
+  securityGroupSelectorTerms:
+    - tags:
+        {{- toYaml .Values.nodeClass.securityGroupTags | nindent 8 }}

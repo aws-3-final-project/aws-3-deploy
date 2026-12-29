@@ -1,0 +1,97 @@
+# logql: Slack 의 "자세한 로그 보기" 링크가 여는 검색식
+
+additionalPrometheusRulesMap:
+  logging:
+    groups:
+      - name: logging
+        rules:
+          - alert: LokiDown
+            expr: absent(up{job="monitoring/loki"} == 1)
+            for: 10m
+            labels:
+              severity: critical
+              namespace: monitoring
+            annotations:
+              summary: Loki 가 10분 넘게 응답하지 않는다
+              description: 로그 저장과 검색이 멈췄다. 이때는 Grafana 에서도 로그가 안 보이므로 kubectl logs loki-0 -n monitoring --previous 로 확인한다
+          - alert: LokiS3FlushFailing
+            expr: increase(loki_ingester_chunks_flush_failures_total{job="monitoring/loki"}[15m]) > 0
+            for: 10m
+            labels:
+              severity: critical
+            annotations:
+              summary: Loki 가 S3 에 로그를 저장하지 못하고 있다
+              description: 최근 15분 동안 약 {{ $value | humanize }}번 실패했다. S3 버킷 권한(Pod Identity monitoring/loki)과 Loki 로그의 AccessDenied 를 확인한다
+              logql: '{container="loki"} |~ "level=(warn|error)"'
+          - alert: FluentBitDown
+            expr: absent(up{job="fluent-bit"}) or up{job="fluent-bit"} == 0
+            for: 10m
+            labels:
+              severity: warning
+              namespace: monitoring
+            annotations:
+              summary: Fluent Bit 이 10분 넘게 응답하지 않는다
+              description: 이 Pod 가 있는 노드의 로그가 수집되지 않는다 ({{ $labels.pod }})
+          - alert: FluentBitLogsDropped
+            expr: sum by (namespace, pod, name) (increase(fluentbit_output_dropped_records_total{job="fluent-bit"}[15m])) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: 로그 일부가 저장을 못했음. (Fluent Bit → Loki 전송 실패)
+              # 번호는 fluent-bit-values.yaml 의 OUTPUT 순서와 같다
+              description: >-
+                {{ if eq $labels.name "loki.0" }}was{{ else if eq $labels.name "loki.1" }}web{{ else if eq $labels.name "loki.2" }}redis{{ else if eq $labels.name "loki.3" }}platform{{ else }}{{ $labels.name }}{{ end }}
+                로그가 최근 15분 동안 약 {{ $value | humanize }}건 유실됐다.
+                Loki 가 멈췄거나 로그를 거절한 것이니 아래 링크에서 Loki 의 경고와 오류를 확인한다
+              logql: '{container="loki"} |~ "level=(warn|error)"'
+
+  argocd:
+    groups:
+      - name: argocd
+        rules:
+          # 10분 전보다 실패가 늘거나 처음 실패하면 울린다
+          - alert: ArgoCDSyncFailed
+            expr: >-
+              (
+              (sum by (name) (argocd_app_sync_total{phase=~"Error|Failed"}) - sum by (name) (argocd_app_sync_total{phase=~"Error|Failed"} offset 10m)) > 0
+              or
+              (sum by (name) (argocd_app_sync_total{phase=~"Error|Failed"}) unless sum by (name) (argocd_app_sync_total{phase=~"Error|Failed"} offset 10m)) > 0
+              )
+              and on () (max(up{job="monitoring/argocd-application-controller"} offset 10m) == 1)
+            labels:
+              severity: critical
+              namespace: argocd
+            annotations:
+              summary: '{{ $labels.name }} 배포(Sync)가 실패했다'
+              description: 새 설정이 클러스터에 적용되지 않았을 수 있다. ArgoCD 의 {{ $labels.name }} 앱에서 실패 이유를 확인한다
+              logql: '{namespace="argocd", container="application-controller"} |= "{{ $labels.name }}" |~ "level=(warning|error)"'
+          - alert: ArgoCDAppUnhealthy
+            expr: max by (name, health_status) (argocd_app_info{health_status=~"Degraded|Missing"}) == 1
+            for: 5m
+            labels:
+              severity: critical
+              namespace: argocd
+            annotations:
+              summary: '{{ $labels.name }} 앱이 5분 넘게 정상이 아니다 ({{ $labels.health_status }})'
+              description: Degraded 는 Pod 가 제대로 뜨지 못한 상태, Missing 은 있어야 할 리소스가 없는 상태다
+              logql: '{app="{{ $labels.name }}"}'
+          - alert: ArgoCDAppOutOfSync
+            expr: max by (name, sync_status) (argocd_app_info{sync_status=~"OutOfSync|Unknown"}) == 1
+            for: 15m
+            labels:
+              severity: warning
+              namespace: argocd
+            annotations:
+              summary: '{{ $labels.name }} 앱이 15분 넘게 Git 과 다르다 ({{ $labels.sync_status }})'
+              description: OutOfSync 는 자동 동기화가 끝나지 않은 상태, Unknown 은 ArgoCD 가 Git 이나 차트를 읽지 못한 상태다
+              logql: '{namespace="argocd", container="application-controller"} |= "{{ $labels.name }}" |~ "level=(warning|error)"'
+          - alert: ArgoCDDown
+            expr: absent(up{job="monitoring/argocd-application-controller"} == 1)
+            for: 10m
+            labels:
+              severity: warning
+              namespace: argocd
+            annotations:
+              summary: ArgoCD 상태를 10분 넘게 읽지 못했다
+              description: application-controller 가 멈췄으면 자동 배포도 멈춘다. 위의 배포 알림도 그동안 울리지 않는다
+              logql: '{namespace="argocd", container="application-controller"}'

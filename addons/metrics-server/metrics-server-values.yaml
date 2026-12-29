@@ -1,0 +1,17 @@
+# kubelet 인증서 오류(x509)가 날 때만 --kubelet-insecure-tls 를 넣는다
+args: []
+
+nodeSelector:
+  role: monitoring
+tolerations:
+  - key: role
+    operator: Equal
+    value: monitoring
+    effect: NoSchedule
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi

@@ -1,0 +1,23 @@
+kube-state-metrics:
+  nodeSelector:
+    role: monitoring
+  tolerations:
+    - key: role
+      operator: Equal
+      value: monitoring
+      effect: NoSchedule
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+prometheus-node-exporter:
+  # 기본 toleration 으로 모든 노드에 뜬다
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi

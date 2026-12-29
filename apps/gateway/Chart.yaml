@@ -1,0 +1,5 @@
+apiVersion: v2
+name: vitapet-gateway
+description: 외부 입구 (NLB, Envoy Gateway, HTTPRoute)
+type: application
+version: 0.1.0

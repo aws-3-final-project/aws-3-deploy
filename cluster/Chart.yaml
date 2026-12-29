@@ -1,0 +1,5 @@
+apiVersion: v2
+name: vitapet-cluster
+description: EKS Auto Mode 노드 (NodeClass, NodePool)
+type: application
+version: 0.1.0

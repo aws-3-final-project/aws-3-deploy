@@ -1,0 +1,120 @@
+deploymentMode: SingleBinary
+
+# Pod Identity 연결 대상이므로 바꾸지 않는다
+serviceAccount:
+  create: true
+  name: loki
+
+loki:
+  # 테넌트(X-Scope-OrgID)별로 S3 폴더를 나눈다
+  auth_enabled: true
+  querier:
+    multi_tenant_queries_enabled: true
+
+  commonConfig:
+    replication_factor: 1
+
+  storage:
+    type: s3
+    # aws-3-terraform 이 만든 버킷
+    bucketNames:
+      chunks: kdt6-aws3-final-prod-s3-log-852138520988
+      ruler: kdt6-aws3-final-prod-s3-log-852138520988
+    s3:
+      region: ap-northeast-2
+
+  # 형식을 바꿀 때는 고치지 말고 새 from 으로 추가한다
+  schemaConfig:
+    configs:
+      - from: "2026-12-01"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+
+  limits_config:
+    retention_period: 720h
+    reject_old_samples: true
+    reject_old_samples_max_age: 168h
+    allow_structured_metadata: true
+    volume_enabled: true
+
+  compactor:
+    retention_enabled: true
+    delete_request_store: s3
+
+  ingester:  
+    chunk_idle_period: 10m
+    max_chunk_age: 30m
+    wal:
+      # 종료할 때 남은 로그를 S3 로 올린다
+      flush_on_shutdown: true
+
+  pattern_ingester:
+    enabled: false
+
+singleBinary:
+  replicas: 1
+  # 노드 장애 시 최근 로그(최대 약 30분)를 잃는다
+  persistence:
+    enabled: false
+  extraVolumes:
+    - name: data
+      emptyDir:
+        sizeLimit: 5Gi
+  extraVolumeMounts:
+    - name: data
+      mountPath: /var/loki
+  terminationGracePeriodSeconds: 120
+  nodeSelector:
+    role: monitoring
+  tolerations:
+    - key: role
+      operator: Equal
+      value: monitoring
+      effect: NoSchedule
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
+
+gateway:
+  enabled: false
+
+chunksCache:
+  enabled: false
+resultsCache:
+  enabled: false
+
+lokiCanary:
+  enabled: false
+test:
+  enabled: false
+minio:
+  enabled: false
+
+sidecar:
+  rules:
+    enabled: false
+# 빈 ClusterRole 대신 Role 로 만든다
+rbac:
+  namespaced: true
+
+monitoring:
+  serviceMonitor:
+    enabled: true
+  dashboards:
+    enabled: false
+  rules:
+    enabled: false

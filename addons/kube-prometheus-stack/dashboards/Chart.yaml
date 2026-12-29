@@ -1,0 +1,5 @@
+apiVersion: v2
+name: grafana-dashboards
+description: Grafana 대시보드 ConfigMap
+type: application
+version: 0.1.0

@@ -1,0 +1,25 @@
+# EKS Auto Mode 에서는 지표를 읽을 수 없는 구성 요소
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+coreDns:
+  enabled: false
+
+# Auto Mode 는 기본 StorageClass 를 만들지 않는다
+extraManifests:
+  - apiVersion: storage.k8s.io/v1
+    kind: StorageClass
+    metadata:
+      name: monitoring-gp3
+    provisioner: ebs.csi.eks.amazonaws.com
+    volumeBindingMode: WaitForFirstConsumer
+    reclaimPolicy: Delete
+    allowVolumeExpansion: true
+    parameters:
+      type: gp3
+      encrypted: "true"

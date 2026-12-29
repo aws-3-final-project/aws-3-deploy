@@ -1,0 +1,114 @@
+kind: DaemonSet
+
+# 모든 노드에서 로그를 읽는다
+tolerations:
+  - operator: Exists
+
+daemonSetVolumes:
+  - name: varlog
+    hostPath:
+      path: /var/log
+daemonSetVolumeMounts:
+  - name: varlog
+    mountPath: /var/log
+    readOnly: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+serviceMonitor:
+  enabled: true
+
+testFramework:
+  enabled: false
+
+config:
+  service: |
+    [SERVICE]
+        Daemon Off
+        Flush {{ .Values.flush }}
+        Log_Level {{ .Values.logLevel }}
+        Parsers_File /fluent-bit/etc/parsers.conf
+        Parsers_File /fluent-bit/etc/conf/custom_parsers.conf
+        HTTP_Server On
+        HTTP_Listen 0.0.0.0
+        HTTP_Port {{ .Values.metricsPort }}
+        Health_Check On
+
+  # 자기 로그는 빼서 반복 수집을 막는다
+  inputs: |
+    [INPUT]
+        Name tail
+        Path /var/log/containers/*.log
+        Exclude_Path /var/log/containers/fluent-bit-*.log
+        multiline.parser cri
+        Tag kube.*
+        Mem_Buf_Limit 5MB
+        Skip_Long_Lines On
+        Refresh_Interval 10
+
+  # Labels On: 라벨을 Loki 이름표로 쓴다
+  filters: |
+    [FILTER]
+        Name kubernetes
+        Match kube.*
+        Merge_Log On
+        Keep_Log Off
+        Labels On
+        Annotations Off
+        K8S-Logging.Parser On
+        K8S-Logging.Exclude On
+
+  # tenant_id 가 S3 폴더 이름이다. 앱을 추가하면 platform 제외 목록과 grafana.yaml 의 테넌트에도 넣는다
+  outputs: |
+    [OUTPUT]
+        Name loki
+        Match_Regex ^kube\..*_vitapet_was-
+        Host loki.monitoring.svc.cluster.local
+        Port 3100
+        tenant_id was
+        labels job=fluent-bit, namespace=$kubernetes['namespace_name'], container=$kubernetes['container_name'], app=$kubernetes['labels']['app.kubernetes.io/name']
+        structured_metadata pod=$kubernetes['pod_name'], node=$kubernetes['host']
+        remove_keys kubernetes
+        line_format json
+        Retry_Limit 10
+
+    [OUTPUT]
+        Name loki
+        Match_Regex ^kube\..*_vitapet_web-
+        Host loki.monitoring.svc.cluster.local
+        Port 3100
+        tenant_id web
+        labels job=fluent-bit, namespace=$kubernetes['namespace_name'], container=$kubernetes['container_name'], app=$kubernetes['labels']['app.kubernetes.io/name']
+        structured_metadata pod=$kubernetes['pod_name'], node=$kubernetes['host']
+        remove_keys kubernetes
+        line_format json
+        Retry_Limit 10
+
+    [OUTPUT]
+        Name loki
+        Match_Regex ^kube\..*_vitapet_redis-
+        Host loki.monitoring.svc.cluster.local
+        Port 3100
+        tenant_id redis
+        labels job=fluent-bit, namespace=$kubernetes['namespace_name'], container=$kubernetes['container_name'], app=$kubernetes['labels']['app.kubernetes.io/name']
+        structured_metadata pod=$kubernetes['pod_name'], node=$kubernetes['host']
+        remove_keys kubernetes
+        line_format json
+        Retry_Limit 10
+
+    [OUTPUT]
+        Name loki
+        Match_Regex ^kube\.(?!.*_vitapet_(was|web|redis)-)
+        Host loki.monitoring.svc.cluster.local
+        Port 3100
+        tenant_id platform
+        labels job=fluent-bit, namespace=$kubernetes['namespace_name'], container=$kubernetes['container_name'], app=$kubernetes['labels']['app.kubernetes.io/name']
+        structured_metadata pod=$kubernetes['pod_name'], node=$kubernetes['host']
+        remove_keys kubernetes
+        line_format json
+        Retry_Limit 10

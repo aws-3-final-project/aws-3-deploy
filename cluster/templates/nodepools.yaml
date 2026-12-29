@@ -1,0 +1,41 @@
+{{- range .Values.nodePools }}
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: {{ .name }}
+spec:
+  template:
+    {{- with .labels }}
+    metadata:
+      labels:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: {{ $.Values.nodeClass.name }}
+      {{- with .taints }}
+      taints:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      requirements:
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values: {{ toJson .zones }}
+        - key: kubernetes.io/arch
+          operator: In
+          values: {{ toJson .architectures }}
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: {{ toJson .capacityTypes }}
+        - key: eks.amazonaws.com/instance-category
+          operator: In
+          values: {{ toJson .instanceCategories }}
+  limits:
+    cpu: {{ .cpuLimit | quote }}
+  disruption:
+    consolidationPolicy: {{ .consolidationPolicy }}
+    consolidateAfter: {{ .consolidateAfter }}
+{{- end }}

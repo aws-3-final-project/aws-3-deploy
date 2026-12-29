@@ -1,0 +1,47 @@
+envoyProxy:
+  name: vitapet-proxy
+  # Envoy Gateway 컨트롤러가 있는 namespace
+  namespace: envoy-gateway-system
+  replicas: 2
+  # NLB 가 있는 AZ 에만 띄운다. 다른 AZ 의 Pod 는 NLB 가 쓰지 않는다
+  zones: ["ap-northeast-2a", "ap-northeast-2b"]
+  service:
+    loadBalancerClass: eks.amazonaws.com/nlb
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+      service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+      # IP 별 요청 제한에 실제 클라이언트 IP 가 필요하다
+      service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: preserve_client_ip.enabled=true
+      # aws-3-terraform shared 의 output acm_certificate_arn
+      service.beta.kubernetes.io/aws-load-balancer-ssl-cert: arn:aws:acm:ap-northeast-2:852138520988:certificate/49a162f6-ebe7-41cb-a6b1-4ca15eac5746
+      service.beta.kubernetes.io/aws-load-balancer-ssl-ports: "443"
+
+gatewayClass:
+  name: eg
+
+gateway:
+  name: vitapet-gw
+  # TLS 는 NLB 가 끝내므로 443 도 HTTP 로 받는다
+  listeners:
+    - name: http
+      port: 80
+    - name: https
+      port: 443
+  # HTTPRoute 를 붙일 수 있는 namespace
+  allowedNamespaces: [vitapet, monitoring, argocd]
+
+# name 은 HTTPRoute 와 Service 이름으로 함께 쓴다
+routes:
+  - name: web
+    path: /
+    port: 8080
+  - name: was
+    path: /api
+    port: 8080
+
+# 클라이언트 IP 별 제한. Envoy Pod 마다 따로 센다
+rateLimit:
+  name: api-rate-limit
+  route: was
+  requests: 30
+  unit: Second

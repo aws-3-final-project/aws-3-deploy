@@ -1,0 +1,3 @@
+# Grafana sidecar 가 이 label 로 대시보드를 찾는다
+labels:
+  grafana_dashboard: "1"

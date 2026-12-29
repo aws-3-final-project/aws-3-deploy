@@ -1,0 +1,37 @@
+# 이름과 태그는 aws-3-terraform 이 만든 값과 같아야 한다
+nodeClass:
+  name: vitapet
+  role: kdt6-aws3-final-prod-iamrole-eks-node
+  subnetTags:
+    Project: aws3-final
+    Environment: prod
+    kubernetes.io/role/internal-elb: "1"
+  securityGroupTags:
+    Name: kdt6-aws3-final-prod-sg-eks-node
+
+nodePools:
+  # 앱 노드 (AZ a, b)
+  - name: vitapet
+    zones: ["ap-northeast-2a", "ap-northeast-2b"]
+    architectures: ["amd64"]
+    capacityTypes: ["on-demand"]
+    instanceCategories: ["m"]
+    cpuLimit: "16"
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 5m
+  # 모니터링 노드 (AZ c). taint 로 앱 Pod 를 막는다
+  - name: monitoring
+    labels:
+      role: monitoring
+    taints:
+      - key: role
+        value: monitoring
+        effect: NoSchedule
+    zones: ["ap-northeast-2c"]
+    architectures: ["amd64"]
+    capacityTypes: ["on-demand"]
+    instanceCategories: ["m"]
+    cpuLimit: "6"
+    # 지표 수집이 끊기지 않게 빈 노드만 정리한다
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: 10m
