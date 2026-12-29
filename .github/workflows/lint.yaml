@@ -35,6 +35,9 @@ jobs:
           - release: vitapet-gateway
             chart: apps/gateway
             namespace: vitapet
+          - release: vitapet-certificates
+            chart: apps/certificates
+            namespace: vitapet
           - release: was
             chart: apps/was
             namespace: vitapet

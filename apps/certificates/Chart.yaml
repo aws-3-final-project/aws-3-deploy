@@ -1,0 +1,5 @@
+apiVersion: v2
+name: vitapet-certificates
+description: TLS 인증서 (cert-manager, Let's Encrypt)
+type: application
+version: 0.1.0

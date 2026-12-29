@@ -1,0 +1,21 @@
+labels:
+  app.kubernetes.io/part-of: vitapet
+
+# HTTP-01 확인용 임시 HTTPRoute 를 붙일 곳. Let's Encrypt 는 80 으로 접속한다
+gateway:
+  name: vitapet-gw
+  listener: http
+
+issuers:
+  # 시험용. 브라우저가 신뢰하지 않는 인증서를 발급한다
+  - name: letsencrypt-staging
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+  # 운영용. 발급 횟수 제한이 엄격해 staging 이 성공한 뒤에 쓴다
+  - name: letsencrypt-prod
+    server: https://acme-v02.api.letsencrypt.org/directory
+
+# name 은 Certificate 와 Secret 이름으로 함께 쓴다
+certificates:
+  - name: vitapet-tls-staging
+    issuer: letsencrypt-staging
+    dnsNames: [vitapet.site]

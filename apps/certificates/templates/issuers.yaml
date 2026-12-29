@@ -1,0 +1,27 @@
+{{- range .Values.issuers }}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  {{- with $.Values.labels }}
+  labels:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  acme:
+    server: {{ .server }}
+    # ACME 계정 키. cert-manager 가 만든다
+    privateKeySecretRef:
+      name: {{ .name }}-account
+    solvers:
+      - http01:
+          gatewayHTTPRoute:
+            serviceType: ClusterIP
+            parentRefs:
+              - group: gateway.networking.k8s.io
+                kind: Gateway
+                name: {{ $.Values.gateway.name }}
+                sectionName: {{ $.Values.gateway.listener }}
+{{- end }}
