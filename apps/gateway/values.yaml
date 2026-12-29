@@ -12,21 +12,23 @@ envoyProxy:
       service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
       # IP 별 요청 제한에 실제 클라이언트 IP 가 필요하다
       service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: preserve_client_ip.enabled=true
-      # aws-3-terraform shared 의 output acm_certificate_arn
-      service.beta.kubernetes.io/aws-load-balancer-ssl-cert: arn:aws:acm:ap-northeast-2:852138520988:certificate/49a162f6-ebe7-41cb-a6b1-4ca15eac5746
-      service.beta.kubernetes.io/aws-load-balancer-ssl-ports: "443"
 
 gatewayClass:
   name: eg
 
 gateway:
   name: vitapet-gw
-  # TLS 는 NLB 가 끝내므로 443 도 HTTP 로 받는다
+  # NLB 는 TCP 로 넘기고 Envoy 가 443 의 TLS 를 끝낸다
   listeners:
+    # 인증서 갱신(HTTP-01)에 필요하므로 지우지 않는다
     - name: http
+      protocol: HTTP
       port: 80
     - name: https
+      protocol: HTTPS
       port: 443
+      # apps/certificates 가 만드는 Secret
+      tlsSecret: vitapet-tls
   # HTTPRoute 를 붙일 수 있는 namespace
   allowedNamespaces: [vitapet, monitoring, argocd]
 

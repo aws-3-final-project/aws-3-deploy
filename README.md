@@ -169,7 +169,7 @@ H=<NLB 주소>
 curl -s -o /dev/null -w "%{http_code}\n" http://$H/      # 200
 curl -s "http://$H/api/owners?size=1"                     # WAS · RDS 응답
 
-# 도메인 (Route 53 vitapet.site → NLB, 443 은 NLB 가 ACM 인증서로 TLS 종료)
+# 도메인 (Route 53 vitapet.site → NLB, 443 은 Envoy 가 Let's Encrypt 인증서로 TLS 종료)
 curl -s -o /dev/null -w "%{http_code}\n" https://vitapet.site/                 # web
 curl -s -o /dev/null -w "%{http_code}\n" https://vitapet.site/grafana/login    # Grafana (monitoring)
 curl -s -o /dev/null -w "%{http_code}\n" https://vitapet.site/argocd/          # Argo CD (helm-bootstrap 의 server.httproute)
