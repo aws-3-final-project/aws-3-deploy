@@ -8,9 +8,8 @@ metadata:
     app.kubernetes.io/version: {{ .Values.image.tag | quote }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
 spec:
-  # 세션 저장소는 하나여야 한다. 둘이 되면 Pod마다 다른 세션을 보게 된다
+  # 둘이 되면 Pod 마다 다른 세션을 본다
   replicas: 1
-  # 교체할 때도 두 개가 함께 뜨지 않게 이전 Pod를 먼저 내린다
   strategy:
     type: Recreate
   selector:
@@ -40,7 +39,6 @@ spec:
                 secretKeyRef:
                   name: {{ .name }}
                   key: {{ .key }}
-            # redis-cli(probe)가 이 값으로 인증한다
             - name: REDISCLI_AUTH
               valueFrom:
                 secretKeyRef:
@@ -56,10 +54,9 @@ spec:
             - --requirepass
             - $(REDIS_PASSWORD)
             {{- end }}
-            # Spring Session 인덱스 정리에 필요한 키 만료 · 삭제 이벤트 (aws-3-was README: Egx)
+            # Spring Session 에 필요한 키 만료 · 삭제 이벤트
             - --notify-keyspace-events
             - Egx
-            # 디스크 저장 끔 (RDB · AOF)
             - --save
             - ""
             - --appendonly
@@ -68,7 +65,7 @@ spec:
             - {{ .Values.maxmemory | quote }}
             - --maxmemory-policy
             - {{ .Values.maxmemoryPolicy | quote }}
-            # WAS 는 CONFIG 명령을 쓰지 않는다 (configure-action=none). 설정을 바꾸지 못하게 막는다
+            # 실행 중에 설정을 바꾸지 못하게 막는다
             - --rename-command
             - CONFIG
             - ""
@@ -91,7 +88,6 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
-            # 루트 파일시스템은 읽기 전용. 작업 디렉터리만 쓸 수 있게 한다
             - name: data
               mountPath: /data
       volumes:

@@ -42,7 +42,7 @@ spec:
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           env:
-            # Nginx는 기동할 때 WAS_HOST를 DNS 조회한다. was Service가 먼저 있어야 한다
+            # Nginx 는 기동할 때 이 이름을 DNS 로 조회한다
             - name: WAS_HOST
               value: {{ .Values.was.host | quote }}
             - name: WAS_PORT
@@ -55,8 +55,6 @@ spec:
             {{- end }}
           {{- if .Values.logs.enabled }}
           volumeMounts:
-            # 이미지의 /var/log/nginx/access.log · error.log는 stdout · stderr 심볼릭 링크다
-            # 그 자리에 EFS(<dir>/<Pod 이름>/)를 덮어 마운트하면 nginx가 실제 파일로 쓴다
             - name: logs
               mountPath: /var/log/nginx
               subPathExpr: {{ .Values.logs.dir }}/$(POD_NAME)
@@ -64,7 +62,6 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          # ADR-003: nginx.conf의 /healthz (로그 제외)
           livenessProbe:
             httpGet:
               path: /healthz

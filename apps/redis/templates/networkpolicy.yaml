@@ -1,5 +1,4 @@
-# was Pod 만 Redis 에 접속하게 한다
-# EKS Auto Mode 는 NodeClass 의 네트워크 정책 설정을 켜야 실제로 적용된다. 꺼져 있으면 아무것도 막지 않는다
+# NodeClass 에서 네트워크 정책을 켜야 실제로 적용된다
 {{- with .Values.allowFrom }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

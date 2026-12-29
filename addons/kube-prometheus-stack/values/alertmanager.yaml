@@ -1,17 +1,6 @@
-# kube-prometheus-stack values: Alertmanager (Slack 알림)
-# chart prometheus-community/kube-prometheus-stack 94.7.1, Application argocd/app-kube-prometheus-stack.yaml
-# 파일 목록과 순서는 Application 의 valueFiles 에 있다. 같은 최상위 키를 두 파일에 나눠 쓰지 않는다
-
 alertmanager:
   enabled: true
 
-  # 알림 경로: Prometheus -> Alertmanager -> Slack (아키텍처 기준)
-  #   RDS · NLB 는 CloudWatch -> Grafana -> Alertmanager -> Slack (grafana.yaml 의 alerting)
-  # DR 기준은 리전 장애다. 이 Alertmanager 도 AWS 리전과 함께 멈추므로 Azure(서브)에도 Alertmanager 를 따로 띄운다
-  #   리전이 통째로 멈춘 것은 이 Alertmanager 가 알릴 수 없다. Azure 쪽이 AWS 를 감시해서 알려야 한다
-  # Slack Incoming Webhook URL 은 Git 에 두지 않는다. Secrets Manager 에서 가져온다 (secrets/alertmanager-slack.yaml)
-  #   namespace monitoring, Secret alertmanager-slack, 키 webhook-url
-  #   Webhook 이 채널에 묶여 있어 channel 은 따로 적지 않는다
   config:
     global:
       resolve_timeout: 5m
@@ -22,7 +11,7 @@ alertmanager:
       repeat_interval: 12h
       receiver: 'null'
       routes:
-        # Watchdog 는 파이프라인이 살아 있다는 신호로 항상 켜져 있어 보내지 않는다
+        # 항상 켜져 있는 신호라 보내지 않는다
         - receiver: 'null'
           matchers:
             - alertname = "Watchdog"
@@ -35,11 +24,6 @@ alertmanager:
         slack_configs:
           - api_url_file: /etc/alertmanager/slack/webhook-url
             send_resolved: true
-            # 발생(빨강)과 해결(초록)을 문구로도 구분한다. 한 메시지에 둘이 섞이면 발생을 먼저 보여 준다
-            # 자세한 로그 보기: 발생 시각 앞뒤 30분의 로그를 Grafana Explore 에서 연다
-            #   검색식은 알림의 logql 어노테이션, 없으면 알림의 namespace · pod 로 만든다
-            #   차트 기본 규칙의 설명(summary · description)은 영어 원문 그대로 나온다
-            # RDS · NLB 알림은 namespace 가 없어 DB · 대상 그룹 이름을 보여 주고, 로그 대신 AWS 대시보드를 연다
             title: '[{{ .CommonLabels.cloud | toUpper }}] {{ if eq .Status "firing" }}장애 발생 {{ .Alerts.Firing | len }}건{{ else }}해결됨 {{ .Alerts.Resolved | len }}건{{ end }}: {{ .CommonLabels.alertname }}'
             text: |-
               {{ range .Alerts.Firing -}}
@@ -66,9 +50,7 @@ alertmanager:
 
   alertmanagerSpec:
     retention: 24h
-    # Secret 이 아직 없어도 Alertmanager 는 뜨도록 optional 로 마운트한다
-    #   (alertmanagerSpec.secrets 는 Secret 이 없으면 파드가 시작하지 못함)
-    #   Secret 이 생기기 전에는 Slack 전송만 실패하고 나머지는 동작한다
+    # optional: Secret 이 없어도 Alertmanager 는 뜬다
     volumes:
       - name: slack-webhook
         secret:

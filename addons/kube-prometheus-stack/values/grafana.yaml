@@ -1,34 +1,15 @@
-# kube-prometheus-stack values: Grafana (관리자 계정 · CloudWatch · RDS 와 NLB 알림 · 외부 접속)
-# chart prometheus-community/kube-prometheus-stack 94.7.1, Application argocd/app-kube-prometheus-stack.yaml
-# 파일 목록과 순서는 Application 의 valueFiles 에 있다. 같은 최상위 키를 두 파일에 나눠 쓰지 않는다
-# 대시보드 JSON 은 ../dashboards, 관리자 계정 ExternalSecret 은 ../secrets
-
 grafana:
-  # 관리자 계정 Secret 은 Git 에 두지 않는다. Secrets Manager 에서 ESO 가 만든다 (secrets/grafana-admin.yaml)
-  #   namespace monitoring, Secret grafana-admin, 키 admin-user · admin-password
-  # chart 가 만드는 Secret 은 렌더링마다 비밀번호가 바뀌어 ArgoCD 에서 OutOfSync 가 반복된다
   admin:
     existingSecret: grafana-admin
     userKey: admin-user
     passwordKey: admin-password
 
-  # Grafana 는 PVC 를 쓰지 않는다. 대시보드 · 데이터소스 · 알림은 모두 Git(values · ConfigMap)에서 온다
   persistence:
     enabled: false
 
-  # CloudWatch 조회 (RDS · NLB · NAT Gateway · EKS 컨트롤 플레인 기본 지표)
-  # 자격 증명은 Pod Identity: terraform platform 의 aws_eks_pod_identity_association "grafana" 가
-  #   namespace monitoring, service_account grafana 를 가리킨다 (아래 serviceAccount.name 과 같아야 한다)
-  #   권한: CloudWatch 지표 · 알람 조회, CloudWatch Logs 조회 (iampolicy-grafana-cloudwatch-read)
-  # 연결 전에는 이 데이터소스 조회만 실패하고 나머지는 정상 동작한다
-  # 자격 증명은 파드 생성 시 주입되므로 terraform 을 먼저 적용한다. 순서가 바뀌면 Grafana 파드를 다시 시작해야 한다
-  # network 스택의 interface endpoint(monitoring · logs · sts · eks-auth)로 사설망 안에서 조회한다 (NAT 미사용)
-  # 대시보드: addons/kube-prometheus-stack/dashboards (Application 의 세 번째 소스)
   serviceAccount:
-    # Pod Identity 연결 대상이므로 이름을 고정한다 (releaseName 이 바뀌어도 유지)
+    # Pod Identity 연결 대상이므로 바꾸지 않는다
     name: grafana
-  # 외부 접속: https://vitapet.site/grafana (Envoy Gateway vitapet-gw → 이 chart 가 만드는 HTTPRoute)
-  #   Grafana 가 /grafana 아래에서 직접 응답한다 (serve_from_sub_path). 그래서 경로를 rewrite 하지 않는다
   route:
     main:
       enabled: true
@@ -45,9 +26,7 @@ grafana:
       root_url: https://vitapet.site/grafana
       serve_from_sub_path: true
     plugins:
-      # Grafana 13 은 파드 환경 변수를 플러그인 프로세스에 넘기지 않는다
-      # Pod Identity 자격 증명(AWS_CONTAINER_CREDENTIALS_FULL_URI 등)이 환경 변수로 들어오므로 cloudwatch 에만 넘긴다
-      # 빠지면 Save & test 가 "no EC2 IMDS role found" 로 실패한다 (로컬 Docker 테스트에서 확인)
+      # Pod Identity 자격 증명을 cloudwatch 플러그인에 넘긴다
       forward_host_env_vars: cloudwatch
   additionalDataSources:
     - name: CloudWatch
@@ -57,24 +36,18 @@ grafana:
       jsonData:
         authType: default
         defaultRegion: ap-northeast-2
-    # 로그 조회 (addons/loki, Service loki:3100). Explore 에서 LogQL 로 검색한다
     - name: Loki
       type: loki
       uid: loki
       access: proxy
       url: http://loki.monitoring.svc.cluster.local:3100
-      # Loki 테넌트(= S3 폴더)를 모두 조회한다. 하나만 볼 때는 {app="was"} 처럼 이름표로 거른다
-      #   값은 비밀이 아니다. Grafana 가 헤더 값을 secureJsonData 에서만 읽어서 여기에 둔다
+      # 조회할 Loki 테넌트. 비밀 값이 아니다
       jsonData:
         httpHeaderName1: X-Scope-OrgID
       secureJsonData:
         httpHeaderValue1: was|web|redis|platform
 
-  # RDS · NLB 알림: CloudWatch -> Grafana -> Alertmanager -> Slack
-  #   이 지표는 CloudWatch 에만 있어 Prometheus 가 알릴 수 없다. Grafana 가 판단해서 Alertmanager 로 넘긴다
-  #   Slack 문구와 채널은 클러스터 알림과 같이 alertmanager.yaml 한 곳에서 관리한다
-  #   Grafana 화면에서는 고칠 수 없다. 여기를 고치면 Pod 가 다시 뜨면서 반영된다
-  #   Grafana 가 멈추면 이 알림도 멈춘다. Grafana Pod 이상은 Alertmanager 의 기본 알림으로 안다
+  # RDS · NLB 알림: CloudWatch → Grafana → Alertmanager → Slack
   alerting:
     contactpoints.yaml:
       apiVersion: 1
@@ -89,8 +62,7 @@ grafana:
     policies.yaml:
       apiVersion: 1
       policies:
-        # 울리는 동안 1~2분마다 다시 보낸다. Alertmanager 는 5분(resolve_timeout) 동안 신호가 없으면 해결된 것으로 본다
-        #   Slack 에는 Alertmanager 의 repeat_interval(12시간)마다만 반복된다
+        # resolve_timeout(5분)보다 자주 보내야 해결된 것으로 보지 않는다
         - orgId: 1
           receiver: alertmanager
           group_by: ['alertname']
@@ -100,10 +72,7 @@ grafana:
     rules.yaml:
       apiVersion: 1
       groups:
-        # summary 의 {{` `}} 는 Helm 이 아니라 Grafana 가 해석하게 감싼 것이다
-        # 5분마다 조회한다. 줄이면 CloudWatch 요금이 늘어난다. 실제 문제보다 5~10분쯤 늦게 울린다
-        # 이름표에 '*' 를 써서 다시 만들어져 이름이 바뀐 NLB 도 찾는다
-        #   matchExact: 이름표가 정확히 이것뿐인 지표만 고른다 (AZ 별로 나뉜 중복 지표를 뺀다)
+        # {{` `}} 는 Helm 이 아니라 Grafana 가 해석하게 감싼 것이다
         - orgId: 1
           name: aws
           folder: AWS
@@ -142,7 +111,7 @@ grafana:
                 - refId: C
                   datasourceUid: __expr__
                   model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: gt, params: [80]}}]}
-            # RDS Proxy 가 약 102개(DB 한도의 80%)까지만 연결한다. 인스턴스나 Proxy 설정을 바꾸면 기준도 바꾼다
+            # 기준 80개: RDS Proxy 한도 약 102개
             - uid: rds-too-many-connections
               title: RDSTooManyConnections
               condition: C
@@ -173,7 +142,7 @@ grafana:
                 - refId: C
                   datasourceUid: __expr__
                   model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: gt, params: [80]}}]}
-            # 저장 공간은 자동으로 늘어난다 (20GB -> 최대 100GB). 30분 넘게 모자라면 자동 확장이 안 된 것이다
+            # 자동 확장이 되지 않았을 때 울린다
             - uid: rds-low-storage
               title: RDSLowStorage
               condition: C
@@ -264,8 +233,7 @@ grafana:
                 - refId: C
                   datasourceUid: __expr__
                   model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: gt, params: [0]}}]}
-            # 위 알림은 조회에 실패하면 이전 상태를 유지하고, 조회 실패는 이 알림 하나로만 알린다
-            # CPU 는 0 보다 작을 수 없어 값이 있으면 울리지 않는다
+            # 지표 조회 실패를 알린다. 값이 있으면 울리지 않는다
             - uid: cloudwatch-no-data
               title: CloudWatchNoData
               condition: C

@@ -1,4 +1,4 @@
-# Service 이름이 곧 DNS 이름이다. web의 WAS_HOST와 맞춘다
+# web 차트의 WAS_HOST 와 같아야 한다
 name: was
 
 replicaCount: 2
@@ -8,23 +8,19 @@ image:
   tag: "0.0.5"
   pullPolicy: IfNotPresent
 
-# EKS 노드 IAM Role의 ECR pull 권한으로 받으므로 pull용 Secret이 필요 없다
 imagePullSecrets: []
 
-# ConfigMap으로 넣는 일반 설정 (Compose의 was.env 중 비밀이 아닌 값)
 config:
   springProfilesActive: mysql
   datasourceUrl: jdbc:mysql://db:3306/vitapet
-  # 비우면 Spring Boot가 URL을 보고 드라이버를 고른다
   datasourceDriverClassName: ""
-  # 샘플 데이터 적재: 빈 DB에 처음 설치할 때만 always + replicaCount=1, 이후에는 never
+  # 빈 DB 에 처음 설치할 때만 always + replicaCount=1
   sqlInitMode: never
   logLevel: INFO
   appEnv: production
   timezone: Asia/Seoul
   javaOpts: "-XX:MaxRAMPercentage=75"
 
-# Secret으로 넣는 값. db 차트의 auth.username · auth.password와 같아야 한다
 datasource:
   username: vitapet
   password: ""
@@ -37,10 +33,8 @@ resources:
     cpu: 250m
     memory: 512Mi
   limits:
-    # JAVA_OPTS의 MaxRAMPercentage는 이 limit을 기준으로 힙 크기를 정한다
     memory: 1Gi
 
-# 이미지의 실행 사용자 (UID/GID 10001)
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 10001
@@ -53,8 +47,6 @@ securityContext:
   capabilities:
     drop: ["ALL"]
 
-# 노드(hostname)마다 Pod 수 차이를 1 이하로 유지한다
-# nodeTaintsPolicy: Honor - taint가 있는 cp는 분산 대상에서 뺀다 (안 빼면 rollout 중 surge Pod가 Pending)
 topologySpreadConstraints:
   - maxSkew: 1
     topologyKey: kubernetes.io/hostname
@@ -63,46 +55,41 @@ topologySpreadConstraints:
     labelSelector:
       matchLabels:
         app.kubernetes.io/name: was
-    # 같은 ReplicaSet(revision) Pod끼리만 센다. 없으면 rollout 중 이전 Pod까지 세어 새 Pod가 한 노드에 몰린다
+    # 없으면 rollout 중 이전 Pod 까지 세어 한 노드에 몰린다
     matchLabelKeys:
       - pod-template-hash
 
-# 자발적 중단(drain 등)에도 최소 1개는 남긴다
 pdb:
   enabled: true
   minAvailable: 1
 
-# 종료 직전 대기: Service Endpoint에서 빠지는 동안(kube-proxy 반영 지연) 기존 Pod가 요청을 계속 받게 한다
+# /actuator/prometheus 가 들어간 WAS 이미지가 필요하다
+monitoring:
+  enabled: false
+  interval: 30s
+
+# Service 에서 빠지는 동안 요청을 계속 받는다
 preStopSleepSeconds: 10
 
-# 전용 ServiceAccount: default SA를 같이 쓰지 않는다
-# 앱이 Kubernetes API를 호출하지 않으므로 API 토큰을 Pod에 마운트하지 않는다
 serviceAccount:
   automountToken: false
 
-# 로그인 세션 · CSRF 토큰 저장소 (Spring Session Data Redis). 모든 Pod가 같은 Redis와 namespace를 쓴다
 redis:
-  # apps/redis 의 Service 이름
   host: redis
   port: 6379
-  # 클러스터 안 Redis는 평문이다. 관리형(TLS) Redis로 바꾸면 true
   ssl: false
-  # Redis 키 앞부분. 세션 호환이 깨지는 배포에서는 새 값으로 바꿔 모두 다시 로그인하게 한다
+  # 새 값으로 바꾸면 모두 다시 로그인한다
   sessionNamespace: vitapet:dev:session
-  # Redis 비밀번호 Secret (apps/redis 와 같은 Secret). name 을 비우면 비밀번호 없이 접속한다
   passwordSecret:
     name: ""
     key: password
 
-# 데이터 암호화 키(VITAPET_ENCRYPTION_KEY) · 전화번호 검색 키(VITAPET_PHONE_KEY)를 담은 Secret 이름
-# 값은 git 에 넣지 않는다. EKS 에서는 apps/secrets 가 Secrets Manager 에서 가져온다 (README "비밀 값 준비")
-# 키를 바꾸거나 잃으면 기존 암호화 데이터를 읽을 수 없다. 비우면 넣지 않는다 (WAS가 기동하지 않음)
+# 암호화 키 Secret. 키를 잃으면 기존 데이터를 읽을 수 없다
 keysSecret: ""
 
-# 파일 로그를 PVC(EFS 등)에 쓴다. 켜려면 springProfilesActive에 eks도 넣는다 (eks 프로파일만 파일로 쓴다)
+# 켜려면 springProfilesActive 에 eks 도 넣는다
 logs:
   enabled: false
   claimName: ""
   mountPath: /logs
-  # PVC 안 디렉터리: <dir>/<Pod 이름>/app.log
   dir: was

@@ -12,28 +12,36 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 Pod Identity�
 | was | `apps/was` (Helm) | `aws-3-final-project/aws-3-was` | vitapet |
 | web | `apps/web` (Helm) | `aws-3-final-project/aws-3-web` | vitapet |
 | redis | `apps/redis` (Helm) | - (공식 `redis` 이미지) | vitapet (WAS 로그인 세션 저장소) |
-| vitapet-cluster | `cluster` | - | 클러스터 범위 (NodeClass · NodePool `vitapet`) |
-| vitapet-base | `apps/base` | - | vitapet (namespace) |
-| vitapet-secrets | `apps/secrets` | - | vitapet (Secrets Manager → Secret `was-keys` · `redis-auth`) |
+| vitapet-cluster | `cluster` (Helm) | - | 클러스터 범위 (NodeClass `vitapet`, NodePool `vitapet` · `monitoring`) |
+| vitapet-base | `apps/base` (Helm) | - | vitapet (namespace) |
+| vitapet-secrets | `apps/secrets` (Helm) | - | vitapet (Secrets Manager → Secret `was-keys` · `redis-auth`) |
 | external-secrets | Helm `external-secrets` 2.15.0 | - | external-secrets (External Secrets Operator) |
-| vitapet-gateway | `apps/gateway` | - | vitapet, envoy-gateway-system (NLB → Envoy) |
+| vitapet-gateway | `apps/gateway` (Helm) | - | vitapet, envoy-gateway-system (NLB → Envoy) |
 
 ```
 .
+├── argocd/                       # ArgoCD 가 읽는 폴더 (App of Apps)
+│   ├── root.yaml                 # 참고용 정의 (등록은 helm-bootstrap)
+│   ├── project-*.yaml            # AppProject
+│   ├── repo-envoyproxy.yaml      # Envoy Gateway OCI Helm 저장소 등록
+│   └── app-*.yaml                # Application
+├── cluster/                      # 차트: NodeClass · NodePool
 ├── apps/
-│   ├── base/       # namespace.yaml (PSA restricted)
-│   ├── secrets/    # SecretStore · ExternalSecret (Secrets Manager → K8s Secret)
-│   ├── gateway/    # gateway.yaml: EnvoyProxy · GatewayClass · Gateway · HTTPRoute · BackendTrafficPolicy
-│   ├── was/        # WAS 차트 (values.yaml + values-eks.yaml)
-│   ├── web/        # WEB 차트 (values.yaml + values-eks.yaml)
-│   └── redis/      # Redis 차트: WAS 로그인 세션 (Spring Session)
-├── cluster/        # nodepool.yaml: NodeClass · NodePool (EKS Auto Mode 노드)
-├── argocd/
-│   ├── root.yaml               # App of Apps 참고용 정의 (직접 적용하지 않음, 등록은 helm-bootstrap)
-│   ├── project-vitapet.yaml  # AppProject
-│   ├── repo-envoyproxy.yaml    # Envoy Gateway OCI Helm 저장소 등록
-│   └── app-*.yaml              # Application
-└── .github/workflows/lint.yaml # 매니페스트 검사
+│   ├── base/                     # 차트: Namespace vitapet
+│   ├── secrets/                  # 차트: SecretStore · ExternalSecret
+│   ├── gateway/                  # 차트: NLB · Envoy Gateway · HTTPRoute · 요청 제한
+│   ├── was/                      # 차트: WAS (values.yaml + values-eks.yaml)
+│   ├── web/                      # 차트: WEB (values.yaml + values-eks.yaml)
+│   └── redis/                    # 차트: 로그인 세션 (values.yaml + values-eks.yaml)
+├── addons/                       # 업스트림 차트에 넣는 values
+│   ├── kube-prometheus-stack/
+│   │   ├── values/               # 구성 요소별 values
+│   │   ├── secrets/              # 차트: SecretStore · ExternalSecret
+│   │   └── dashboards/           # 차트: files/*.json 을 Grafana 대시보드로 등록
+│   ├── loki/loki-values.yaml
+│   ├── fluent-bit/fluent-bit-values.yaml
+│   └── metrics-server/metrics-server-values.yaml
+└── .github/workflows/lint.yaml   # 차트 · ArgoCD 매니페스트 검사
 ```
 
 ## CI/CD (GitHub Actions + ArgoCD)
@@ -76,7 +84,7 @@ aws-3-web / aws-3-was  main push
 4. ArgoCD보다 먼저 노드풀을 직접 적용합니다. 클러스터에 기본 노드풀이 없어, 이것 없이는 ArgoCD Pod도 뜨지 않습니다. API가 프라이빗이라 platform-admin 역할과 SSM 터널로 접속합니다.
 
    ```bash
-   kubectl apply -f cluster/nodepool.yaml
+   helm template vitapet-cluster ./cluster | kubectl apply -f -
    kubectl get nodeclass,nodepool   # READY 가 True
    ```
 
@@ -166,6 +174,7 @@ kubectl -n vitapet logs deploy/web
 ArgoCD가 만드는 것과 같은 결과를 클러스터에 적용하지 않고 볼 수 있습니다.
 
 ```bash
+helm template vitapet-gateway ./apps/gateway -n vitapet
 helm template was ./apps/was -n vitapet -f apps/was/values-eks.yaml
 helm template web ./apps/web -n vitapet -f apps/web/values-eks.yaml
 ```

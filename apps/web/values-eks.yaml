@@ -1,15 +1,11 @@
-# EKS 전용 덮어쓰기: helm upgrade --install web ./apps/web -n vitapet -f apps/web/values-eks.yaml (평소에는 ArgoCD Application web 이 배포)
-
-# 이미지는 aws-3-web CI 가 ECR(aws-3-web) push 후 repository · tag 를 함께 커밋한다
+# aws-3-web CI 가 바꾼다
 image:
   repository: 852138520988.dkr.ecr.ap-northeast-2.amazonaws.com/aws-3-web
   tag: "b4f3072"
-# 외부 입구는 NLB → Envoy Gateway. web은 클러스터 내부(ClusterIP)에서만 받는다
 service:
   type: ClusterIP
   port: 8080
-# 노드 대신 AZ 기준으로 나눈다 (NodePool vitapet 이 2a · 2b 만 쓰므로 존 하나에 하나씩)
-#   minDomains: 노드가 한 존에만 있어도 존 2개를 채운다. 없으면 노드가 있는 존만 세어 한 노드에 몰린다
+# minDomains 가 없으면 노드가 있는 AZ 만 세어 한쪽에 몰린다
 topologySpreadConstraints:
   - maxSkew: 1
     minDomains: 2
@@ -20,6 +16,5 @@ topologySpreadConstraints:
         app.kubernetes.io/name: web
     matchLabelKeys:
       - pod-template-hash
-# nginx 로그는 stdout · stderr로 내보낸다 (EFS 없음)
 logs:
   enabled: false
