@@ -16,6 +16,6 @@ issuers:
 
 # name 은 Certificate 와 Secret 이름으로 함께 쓴다
 certificates:
-  - name: vitapet-tls-staging
-    issuer: letsencrypt-staging
+  - name: vitapet-tls
+    issuer: letsencrypt-prod
     dnsNames: [vitapet.site]
