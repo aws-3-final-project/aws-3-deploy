@@ -20,6 +20,10 @@ grafana:
       # 관리 ID 환경변수를 Azure Monitor 플러그인에 넘긴다
       forward_host_env_vars: grafana-azure-monitor-datasource
 
+  # /metrics 는 root_url(localhost)로 리다이렉트되어 수집이 실패한다
+  serviceMonitor:
+    path: /grafana/metrics
+
   additionalDataSources:
     - name: Azure Monitor
       type: grafana-azure-monitor-datasource
