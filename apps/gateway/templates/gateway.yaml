@@ -8,8 +8,16 @@ spec:
   listeners:
     {{- range .Values.gateway.listeners }}
     - name: {{ .name }}
-      protocol: HTTP
+      protocol: {{ .protocol }}
       port: {{ .port }}
+      {{- with .tlsSecret }}
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: {{ . }}
+      {{- end }}
       allowedRoutes:
         namespaces:
           from: Selector
