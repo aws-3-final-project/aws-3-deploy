@@ -1,4 +1,4 @@
-{{- if .Values.drEnabled }}
+# DR 이 꺼져도 남긴다. Gateway 와 인증서가 이 namespace 에 있다
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -27,4 +27,3 @@ spec:
         duration: 10s
         factor: 2
         maxDuration: 3m
-{{- end }}
