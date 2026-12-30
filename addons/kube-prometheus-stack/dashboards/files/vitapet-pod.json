@@ -1,0 +1,141 @@
+{
+  "uid": "vitapet-pod",
+  "title": "VitaPet / Detail / Pods",
+  "tags": ["vitapet", "detail"],
+  "timezone": "browser",
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {"from": "now-1h", "to": "now"},
+  "graphTooltip": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "query": {"query": "label_values(kube_pod_info, namespace)", "refId": "ns"},
+        "definition": "label_values(kube_pod_info, namespace)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {"selected": true, "text": ["vitapet"], "value": ["vitapet"]},
+        "options": [],
+        "hide": 0,
+        "regex": ""
+      }
+    ]
+  },
+  "annotations": {"list": []},
+  "links": [{"type": "dashboards", "title": "VitaPet", "tags": ["vitapet"], "asDropdown": false, "includeVars": false, "keepTime": true, "targetBlank": false, "icon": "external link", "tooltip": "", "url": ""}],
+  "panels": [
+    {"id": 1, "type": "row", "title": "Status", "collapsed": false, "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1}, "panels": []},
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Available Replicas",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (deployment) (kube_deployment_status_replicas_available{namespace=~\"$namespace\"})", "legendFormat": "{{deployment}}", "instant": true, "range": false}],
+      "gridPos": {"x": 0, "y": 1, "w": 12, "h": 5},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "auto", "justifyMode": "auto", "orientation": "auto"}
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Unhealthy Pods",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(kube_pod_status_phase{namespace=~\"$namespace\",phase=~\"Pending|Failed|Unknown\"}) or vector(0)", "legendFormat": "Pods", "instant": true, "range": false}],
+      "gridPos": {"x": 12, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "auto", "justifyMode": "auto", "orientation": "auto"}
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Container Restarts (1h)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=~\"$namespace\"}[1h])) or vector(0)", "legendFormat": "Restarts", "instant": true, "range": false}],
+      "gridPos": {"x": 18, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "auto", "justifyMode": "auto", "orientation": "auto"}
+    },
+    {"id": 5, "type": "row", "title": "Resources", "collapsed": false, "gridPos": {"x": 0, "y": 6, "w": 24, "h": 1}, "panels": []},
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "CPU Usage (cores)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",image!=\"\",namespace=~\"$namespace\"}[$__rate_interval]))", "legendFormat": "{{pod}}"}],
+      "gridPos": {"x": 0, "y": 7, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000}}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 7,
+      "type": "canvas",
+      "title": "",
+      "transparent": true,
+      "gridPos": {"x": 12, "y": 7, "w": 1, "h": 8},
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "root": {"type": "frame", "name": "root", "elements": [{"type": "text", "name": "limit", "config": {"text": {"mode": "fixed", "fixed": "90%"}, "size": 22, "color": {"fixed": "red"}, "align": "right", "valign": "middle"}, "constraint": {"horizontal": "leftright", "vertical": "top"}, "placement": {"left": 0, "right": 0, "top": 52.7, "height": 30}}]}
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Memory Usage / Limit",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (pod) (container_memory_working_set_bytes{job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",container!=\"\",image!=\"\",namespace=~\"$namespace\"}) / sum by (pod) (kube_pod_container_resource_limits{job=\"kube-state-metrics\",resource=\"memory\",namespace=~\"$namespace\"})", "legendFormat": "{{pod}}"}],
+      "gridPos": {"x": 13, "y": 7, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000, "thresholdsStyle": {"mode": "line+area"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.9}]}}},
+      "options": {"legend": {"displayMode": "list", "placement": "right", "showLegend": true, "width": 130}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Target",
+      "datasource": {"type": "datasource", "uid": "-- Mixed --"},
+      "gridPos": {"x": 21, "y": 7, "w": 3, "h": 8},
+      "targets": [
+        {
+          "expr": "max(sum by (pod) (container_memory_working_set_bytes{job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",container!=\"\",image!=\"\",namespace=~\"$namespace\"}) / sum by (pod) (kube_pod_container_resource_limits{job=\"kube-state-metrics\",resource=\"memory\",namespace=~\"$namespace\"}))",
+          "legendFormat": "Now",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "vector(0.9)", "legendFormat": "> limit", "instant": true, "range": false}
+      ],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.9}]}, "decimals": 0}, "overrides": [{"matcher": {"id": "byName", "options": "> limit"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "displayName", "value": "Target"}, {"id": "decimals", "value": 0}]}]},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "orientation": "horizontal", "text": {"titleSize": 14, "valueSize": 46}}
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Network Receive",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (pod) (rate(container_network_receive_bytes_total{job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",namespace=~\"$namespace\"}[$__rate_interval]))", "legendFormat": "{{pod}}"}],
+      "gridPos": {"x": 0, "y": 15, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "Bps", "min": 0, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000}}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Network Transmit",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (pod) (rate(container_network_transmit_bytes_total{job=\"kubelet\",metrics_path=\"/metrics/cadvisor\",namespace=~\"$namespace\"}[$__rate_interval]))", "legendFormat": "{{pod}}"}],
+      "gridPos": {"x": 12, "y": 15, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "Bps", "min": 0, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000}}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    }
+  ]
+}
