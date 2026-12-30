@@ -1,3 +1,6 @@
-# true: DR. web · redis 와 전용 노드(존 1, 2)를 띄운다
-# false: 평상시. 모니터링과 ArgoCD 만 남기고 위 항목을 모두 지운다
+# true: DR. web · redis 와 앱 노드(존 1, 2)를 띄우고 Envoy 를 2개로 늘린다. 인증서에 vitapet.site 를 추가한다
+# false: 평상시. web · redis 와 앱 노드를 지운다. Gateway(Envoy 1개, LB)와 인증서는 남긴다
 drEnabled: false
+
+# letsencrypt-staging: 시험용. 성공하면 letsencrypt-prod 로 바꾼다 (같은 도메인은 7일에 5장까지)
+issuer: letsencrypt-staging
