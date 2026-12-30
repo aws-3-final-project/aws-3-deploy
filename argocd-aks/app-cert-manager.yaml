@@ -29,6 +29,13 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: cert-manager
+  # AKS 가 시스템 보호용으로 웹훅에 자동으로 넣는 조건 2개는 비교하지 않는다
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      name: cert-manager-webhook
+      jqPathExpressions:
+        - '.webhooks[]?.namespaceSelector.matchExpressions[]? | select(.key == "control-plane" or .key == "kubernetes.azure.com/managedby")'
   syncPolicy:
     automated:
       prune: true
