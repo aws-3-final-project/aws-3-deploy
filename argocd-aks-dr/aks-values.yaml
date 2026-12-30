@@ -2,5 +2,5 @@
 # false: 평상시. web · redis 와 앱 노드를 지운다. Gateway(Envoy 1개, LB)와 인증서는 남긴다
 drEnabled: false
 
-# letsencrypt-staging: 시험용. 성공하면 letsencrypt-prod 로 바꾼다 (같은 도메인은 7일에 5장까지)
-issuer: letsencrypt-staging
+# letsencrypt-prod: 운영용 (같은 도메인은 7일에 5장까지). 연습을 반복할 때는 letsencrypt-staging
+issuer: letsencrypt-prod
