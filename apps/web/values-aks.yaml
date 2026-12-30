@@ -1,0 +1,8 @@
+# values-eks.yaml 위에 덮어쓴다. image.tag 는 EKS 값을 그대로 쓴다
+image:
+  repository: kdt6aws3finalprodacr.azurecr.io/aws-3-web
+nodeSelector:
+  karpenter.sh/nodepool: vitapet
+# AKS 에 WAS 를 배포할 때 지운다
+was:
+  placeholderService: true

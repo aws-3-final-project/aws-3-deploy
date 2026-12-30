@@ -1,0 +1,5 @@
+apiVersion: v2
+name: vitapet-cluster-aks
+description: AKS 앱 노드 (AKSNodeClass · NodePool)
+type: application
+version: 0.1.0

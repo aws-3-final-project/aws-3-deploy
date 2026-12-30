@@ -25,15 +25,18 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 Pod Identity�
 │   ├── project-*.yaml            # AppProject
 │   ├── repo-envoyproxy.yaml      # Envoy Gateway OCI Helm 저장소 등록
 │   └── app-*.yaml                # Application
-├── argocd-aks/                   # AKS 의 ArgoCD 가 읽는 폴더 (모니터링만)
+├── argocd-aks/                   # AKS 의 ArgoCD 가 읽는 폴더 (모니터링 · DR 스위치)
+├── argocd-aks-dr/                # 차트: DR 때만 띄우는 Application (스위치는 aks-values.yaml)
 ├── cluster/                      # 차트: NodeClass · NodePool
+├── cluster-aks/                  # 차트: AKSNodeClass · NodePool (존 1, 2)
 ├── apps/
 │   ├── base/                     # 차트: Namespace vitapet
 │   ├── secrets/                  # 차트: SecretStore · ExternalSecret
+│   ├── secrets-aks/              # 차트: Key Vault SecretStore · ExternalSecret
 │   ├── gateway/                  # 차트: NLB · Envoy Gateway · HTTPRoute · 요청 제한
 │   ├── was/                      # 차트: WAS (values.yaml + values-eks.yaml)
-│   ├── web/                      # 차트: WEB (values.yaml + values-eks.yaml)
-│   └── redis/                    # 차트: 로그인 세션 (values.yaml + values-eks.yaml)
+│   ├── web/                      # 차트: WEB (values.yaml + values-eks.yaml, AKS 는 values-aks.yaml 추가)
+│   └── redis/                    # 차트: 로그인 세션 (values.yaml + values-eks.yaml, AKS 는 values-aks.yaml 추가)
 ├── addons/                       # 업스트림 차트에 넣는 values
 │   ├── kube-prometheus-stack/
 │   │   ├── values/               # 구성 요소별 values
@@ -95,6 +98,25 @@ AKS의 root Application은 `argocd-aks/`를 읽습니다. EKS와 같은 values �
 
 ```bash
 kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80   # http://localhost:3000/grafana
+```
+
+### AKS (DR)
+
+`argocd-aks-dr/aks-values.yaml`의 `drEnabled`를 바꿔 main에 push하면 AKS의 ArgoCD가 반영합니다.
+
+| 값 | AKS에 있는 것 |
+|---|---|
+| `false` (평상시) | 모니터링, ArgoCD, External Secrets |
+| `true` (DR) | 위 항목 + 앱 노드, namespace `vitapet`, Secret `redis-auth`, redis, web |
+
+- `true`에서 `false`로 바꾸면 추가된 항목을 namespace와 노드까지 모두 지웁니다. redis의 로그인 세션도 사라집니다.
+- 앱 노드는 `cluster-aks`의 NodePool이 존 1, 2에 만듭니다. 모니터링과 ArgoCD는 `role=monitoring` 노드에 뜨고, 이 노드의 존은 `aws-3-terraform`의 AKS `default_node_pool`에서 정합니다(존 3).
+- web 이미지 태그는 EKS와 같은 `values-eks.yaml` 값을 씁니다. 같은 태그가 ACR에도 있어야 합니다.
+- WAS는 아직 배포하지 않습니다. Nginx가 기동할 수 있게 Pod가 없는 Service `was`만 만들며, `/api`는 실패합니다. WAS를 추가할 때 `apps/web/values-aks.yaml`의 `was.placeholderService`를 지웁니다.
+- 외부 주소가 없어 port-forward로 확인합니다.
+
+```bash
+kubectl -n vitapet port-forward svc/web 8080:8080   # http://localhost:8080
 ```
 
 ### 처음 설정

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: vitapet-aks-dr
+description: DR 때만 AKS 에 띄우는 Application (노드 · namespace · 비밀 값 · redis · web)
+type: application
+version: 0.1.0

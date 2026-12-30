@@ -1,0 +1,35 @@
+# DR 스위치: argocd-aks-dr/aks-values.yaml 의 drEnabled
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vitapet-dr
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: argocd-aks-dr
+    helm:
+      releaseName: vitapet-dr
+      valueFiles:
+        - aks-values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      # false 면 리소스가 0개가 된다. 없으면 ArgoCD 가 삭제를 막는다
+      allowEmpty: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

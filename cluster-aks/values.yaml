@@ -1,0 +1,16 @@
+# 서브넷은 비우면 클러스터의 노드 서브넷을 쓴다
+nodeClass:
+  name: vitapet
+  imageFamily: Ubuntu
+
+# 앱 노드 (존 1, 2). 모니터링 노드(존 3)는 aws-3-terraform 의 system 노드 풀이다
+nodePool:
+  name: vitapet
+  zones: ["koreacentral-1", "koreacentral-2"]
+  architectures: ["amd64"]
+  capacityTypes: ["on-demand"]
+  skuFamilies: ["D"]
+  skuCpus: ["2", "4"]
+  cpuLimit: "16"
+  consolidationPolicy: WhenEmptyOrUnderutilized
+  consolidateAfter: 5m

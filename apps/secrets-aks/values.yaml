@@ -1,0 +1,13 @@
+labels:
+  app.kubernetes.io/part-of: vitapet
+
+secretStore:
+  name: azure-key-vault
+  vaultUrl: https://kdt6aws3finalprodkv.vault.azure.net/
+
+refreshInterval: 1h
+
+# remoteKey: Key Vault 비밀 이름. JSON 의 키가 그대로 Secret 키가 된다
+externalSecrets:
+  - name: redis-auth
+    remoteKey: kdt6-aws3-final-prod-secret-redis-auth

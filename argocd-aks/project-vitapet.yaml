@@ -1,0 +1,18 @@
+# DR 이 꺼져도 남긴다. 먼저 지워지면 Application 삭제가 멈춘다
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: vitapet
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  description: VitaPet 앱 (web · redis)
+  sourceRepos:
+    - https://github.com/aws-3-final-project/aws-3-deploy.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: vitapet
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

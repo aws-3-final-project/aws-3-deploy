@@ -1,0 +1,46 @@
+{{- with .Values.nodePool }}
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: {{ .name }}
+spec:
+  template:
+    metadata:
+      labels:
+        # Cilium DaemonSet 이 쓰는 자원을 노드 크기 계산에 넣는다
+        kubernetes.azure.com/ebpf-dataplane: cilium
+    spec:
+      nodeClassRef:
+        group: karpenter.azure.com
+        kind: AKSNodeClass
+        name: {{ $.Values.nodeClass.name }}
+      # Cilium 이 준비되기 전에 Pod 가 뜨지 않게 한다
+      startupTaints:
+        - key: node.cilium.io/agent-not-ready
+          value: "true"
+          effect: NoExecute
+      requirements:
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values: {{ toJson .zones }}
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: {{ toJson .architectures }}
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: {{ toJson .capacityTypes }}
+        - key: karpenter.azure.com/sku-family
+          operator: In
+          values: {{ toJson .skuFamilies }}
+        - key: karpenter.azure.com/sku-cpu
+          operator: In
+          values: {{ toJson .skuCpus }}
+  limits:
+    cpu: {{ .cpuLimit | quote }}
+  disruption:
+    consolidationPolicy: {{ .consolidationPolicy }}
+    consolidateAfter: {{ .consolidateAfter }}
+{{- end }}

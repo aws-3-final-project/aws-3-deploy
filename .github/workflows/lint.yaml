@@ -50,6 +50,28 @@ jobs:
             chart: apps/redis
             namespace: vitapet
             values: values-eks.yaml
+          - release: vitapet-cluster-aks
+            chart: cluster-aks
+            namespace: default
+          - release: vitapet-secrets-aks
+            chart: apps/secrets-aks
+            namespace: vitapet
+          - release: web-aks
+            chart: apps/web
+            namespace: vitapet
+            values: values-eks.yaml
+            overlay: values-aks.yaml
+          - release: redis-aks
+            chart: apps/redis
+            namespace: vitapet
+            values: values-eks.yaml
+            overlay: values-aks.yaml
+          # 스위치가 꺼져 있어도 켠 상태의 결과를 검사한다
+          - release: vitapet-dr
+            chart: argocd-aks-dr
+            namespace: argocd
+            values: aks-values.yaml
+            args: --set drEnabled=true
           - release: monitoring-secrets
             chart: addons/kube-prometheus-stack/secrets
             namespace: monitoring
@@ -72,12 +94,12 @@ jobs:
             | sudo tar -xz -C /usr/local/bin kubeconform
 
       - name: helm lint
-        run: helm lint "${{ matrix.chart }}" -f "${{ matrix.chart }}/${{ matrix.values || 'values.yaml' }}"
+        run: helm lint "${{ matrix.chart }}" -f "${{ matrix.chart }}/${{ matrix.values || 'values.yaml' }}" ${{ matrix.overlay && format('-f {0}/{1}', matrix.chart, matrix.overlay) || '' }} ${{ matrix.args }}
 
       - name: kubeconform
         run: |
           helm template "${{ matrix.release }}" "${{ matrix.chart }}" -n "${{ matrix.namespace }}" \
-            -f "${{ matrix.chart }}/${{ matrix.values || 'values.yaml' }}" > /tmp/rendered.yaml
+            -f "${{ matrix.chart }}/${{ matrix.values || 'values.yaml' }}" ${{ matrix.overlay && format('-f {0}/{1}', matrix.chart, matrix.overlay) || '' }} ${{ matrix.args }} > /tmp/rendered.yaml
           kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" \
             -schema-location default \
             -schema-location "$CRD_SCHEMA" \

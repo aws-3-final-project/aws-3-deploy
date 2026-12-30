@@ -25,6 +25,8 @@ resources:
   limits:
     memory: 256Mi
 
+nodeSelector: {}
+
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 999

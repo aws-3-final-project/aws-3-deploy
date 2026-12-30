@@ -13,6 +13,8 @@ imagePullSecrets: []
 was:
   host: was
   port: 8080
+  # WAS 를 배포하지 않는 클러스터에서만 켠다
+  placeholderService: false
 
 service:
   type: ClusterIP
@@ -37,6 +39,8 @@ securityContext:
   allowPrivilegeEscalation: false
   capabilities:
     drop: ["ALL"]
+
+nodeSelector: {}
 
 topologySpreadConstraints:
   - maxSkew: 1
