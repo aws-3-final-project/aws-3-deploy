@@ -1,0 +1,41 @@
+# DR 이 꺼져도 남긴다. finalizer 있음: 이 Application 을 지우면 Azure LB 도 삭제된다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vitapet-gateway
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: vitapet
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: apps/gateway
+    helm:
+      releaseName: vitapet-gateway
+      valueFiles:
+        - values-aks.yaml
+      valuesObject:
+        envoyProxy:
+          # 평소: 존 3 에 1개, DR: 존 1 과 존 3 에 1개씩
+          replicas: {{ ternary 2 1 .Values.drEnabled }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vitapet
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      # CRD 가 아직 없어도 dry-run 에서 멈추지 않게 한다
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

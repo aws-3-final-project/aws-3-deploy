@@ -7,12 +7,16 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
 spec:
-  description: VitaPet 앱 (web · redis)
+  description: VitaPet 앱 (web · redis) + 외부 입구 (Envoy Gateway)
   sourceRepos:
     - https://github.com/aws-3-final-project/aws-3-deploy.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: vitapet
+    - server: https://kubernetes.default.svc
+      namespace: envoy-gateway-system
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
+    - group: gateway.networking.k8s.io
+      kind: GatewayClass

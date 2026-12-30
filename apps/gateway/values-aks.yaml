@@ -1,0 +1,18 @@
+# values.yaml 위에 덮어쓴다. replicas 는 argocd-aks-dr 의 스위치가 정한다
+envoyProxy:
+  replicas: 1
+  # 존 3: 시스템 노드(항상 있음), 존 1: DR 때 생기는 앱 노드
+  zones: ["koreacentral-1", "koreacentral-3"]
+  # 존 1 에 노드가 아직 없을 때 2개가 모두 존 3 에 뜨지 않게 한다
+  minDomains: 2
+  service:
+    # 비우면 AKS 가 Azure LB 를 만든다
+    loadBalancerClass: ""
+    annotations:
+      # Helm 은 annotation 을 합치므로 AWS 값은 null 로 지운다
+      service.beta.kubernetes.io/aws-load-balancer-scheme: null
+      service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: null
+      service.beta.kubernetes.io/aws-load-balancer-target-group-attributes: null
+      # aws-3-terraform 이 만든 고정 IP
+      service.beta.kubernetes.io/azure-pip-name: kdt6-aws3-final-prod-pip-lb
+      service.beta.kubernetes.io/azure-load-balancer-resource-group: kdt6-aws3-final-rg
