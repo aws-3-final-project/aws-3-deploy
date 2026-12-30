@@ -1,7 +1,7 @@
 # aws-3-was CI 가 바꾼다
 image:
   repository: 852138520988.dkr.ecr.ap-northeast-2.amazonaws.com/aws-3-was
-  tag: "47b42fa"
+  tag: "ccc8b73"
 config:
   # eks 프로파일은 로그를 파일로만 써서 켜지 않는다
   springProfilesActive: mysql
