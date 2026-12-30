@@ -66,7 +66,16 @@ jobs:
             namespace: vitapet
             values: values-eks.yaml
             overlay: values-aks.yaml
-          # 스위치가 꺼져 있어도 켠 상태의 결과를 검사한다
+          - release: vitapet-gateway-aks
+            chart: apps/gateway
+            namespace: vitapet
+            overlay: values-aks.yaml
+          # 스위치를 끈 상태와 켠 상태를 모두 검사한다
+          - release: vitapet-dr-off
+            chart: argocd-aks-dr
+            namespace: argocd
+            values: aks-values.yaml
+            args: --set drEnabled=false
           - release: vitapet-dr
             chart: argocd-aks-dr
             namespace: argocd

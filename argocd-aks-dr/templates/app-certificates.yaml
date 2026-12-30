@@ -1,0 +1,48 @@
+# DR 이 꺼져도 남긴다. 지워도 발급된 인증서 Secret 은 남는다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vitapet-certificates
+  namespace: argocd
+  annotations:
+    # HTTP-01 확인에 Gateway 가 필요해 vitapet-gateway(1) 다음에 둔다
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: vitapet
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: apps/certificates
+    helm:
+      releaseName: vitapet-certificates
+      valuesObject:
+        certificates:
+          # apps/gateway 의 443 이 쓰는 Secret 이름과 같아야 한다
+          - name: vitapet-tls
+            issuer: {{ .Values.issuer }}
+            dnsNames:
+              # 관리자용. 항상 쓴다
+              - azure.vitapet.site
+              {{- if .Values.drEnabled }}
+              # 서비스용. Route 53 이 Azure 를 가리킬 때까지 발급을 기다린다
+              - vitapet.site
+              {{- end }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vitapet
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      # CRD 가 아직 없어도 dry-run 에서 멈추지 않게 한다
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

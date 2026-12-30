@@ -25,8 +25,8 @@ DB는 클러스터 밖 RDS(Multi-AZ)를 쓰고, WAS는 Secrets Manager의 RDS �
 │   ├── project-*.yaml            # AppProject
 │   ├── repo-envoyproxy.yaml      # Envoy Gateway OCI Helm 저장소 등록
 │   └── app-*.yaml                # Application
-├── argocd-aks/                   # AKS 의 ArgoCD 가 읽는 폴더 (모니터링 · DR 스위치)
-├── argocd-aks-dr/                # 차트: DR 때만 띄우는 Application (스위치는 aks-values.yaml)
+├── argocd-aks/                   # AKS 의 ArgoCD 가 읽는 폴더 (모니터링 · Envoy Gateway · cert-manager · DR 스위치)
+├── argocd-aks-dr/                # 차트: AKS 의 Gateway · 인증서와 DR 때만 띄우는 Application (스위치는 aks-values.yaml)
 ├── cluster/                      # 차트: NodeClass · NodePool
 ├── cluster-aks/                  # 차트: AKSNodeClass · NodePool (존 1, 2)
 ├── apps/
@@ -106,17 +106,27 @@ kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80   # http://loc
 
 | 값 | AKS에 있는 것 |
 |---|---|
-| `false` (평상시) | 모니터링, ArgoCD, External Secrets |
-| `true` (DR) | 위 항목 + 앱 노드, namespace `vitapet`, Secret `redis-auth`, redis, web |
+| `false` (평상시) | 모니터링, ArgoCD, External Secrets, cert-manager, namespace `vitapet`, Gateway(Azure LB, 존 3에 Envoy 1개), 인증서 |
+| `true` (DR) | 위 항목 + 앱 노드, Secret `redis-auth`, redis, web, Envoy 1개 추가(존 1), 인증서에 `vitapet.site` 추가 |
 
-- `true`에서 `false`로 바꾸면 추가된 항목을 namespace와 노드까지 모두 지웁니다. redis의 로그인 세션도 사라집니다.
+- `true`에서 `false`로 바꾸면 추가된 항목을 노드까지 모두 지웁니다. redis의 로그인 세션도 사라집니다. namespace `vitapet`, Gateway, 인증서는 남습니다.
 - 앱 노드는 `cluster-aks`의 NodePool이 존 1, 2에 만듭니다. 모니터링과 ArgoCD는 `role=monitoring` 노드에 뜨고, 이 노드의 존은 `aws-3-terraform`의 AKS `default_node_pool`에서 정합니다(존 3).
 - web 이미지 태그는 EKS와 같은 `values-eks.yaml` 값을 씁니다. 같은 태그가 ACR에도 있어야 합니다.
 - WAS는 아직 배포하지 않습니다. Nginx가 기동할 수 있게 Pod가 없는 Service `was`만 만들며, `/api`는 실패합니다. WAS를 추가할 때 `apps/web/values-aks.yaml`의 `was.placeholderService`를 지웁니다.
-- 외부 주소가 없어 port-forward로 확인합니다.
+- 외부 주소는 `https://azure.vitapet.site`입니다. 평상시에는 web이 없어 `/`가 오류로 응답합니다.
+
+HTTPS 인증서는 1장(Secret `vitapet-tls`)이고, 도메인은 `drEnabled`가 정합니다. cert-manager가 80 포트(HTTP-01)로 발급하므로, 도메인의 A 레코드가 Azure LB 고정 IP를 가리키고 NSG가 80을 허용해야 합니다.
+
+| `drEnabled` | 인증서의 도메인 |
+|---|---|
+| `false` | `azure.vitapet.site` (관리자용) |
+| `true` | `azure.vitapet.site`, `vitapet.site` (서비스용) |
+
+- `true`로 바꾸면 Route 53이 Azure를 가리킬 때까지 발급을 기다립니다. 그동안 `azure.vitapet.site`는 기존 인증서를 그대로 씁니다.
+- 스위치를 바꿀 때마다 인증서를 다시 발급합니다. `letsencrypt-prod`는 같은 도메인 조합을 7일에 5장까지만 발급하므로, 연습을 반복할 때는 `issuer`를 `letsencrypt-staging`으로 바꿉니다.
 
 ```bash
-kubectl -n vitapet port-forward svc/web 8080:8080   # http://localhost:8080
+kubectl -n vitapet get gateway,certificate,challenge   # certificate 의 READY 가 True
 ```
 
 ### 처음 설정
