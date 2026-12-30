@@ -1,9 +1,9 @@
 # aws-3-deploy
 
 VitaPet EKS 배포 저장소입니다. **WEB(React SPA + Nginx)** · **WAS(Spring Boot)** Helm 차트와 외부 입구 **Envoy Gateway**, 그리고 이를 배포하는 **ArgoCD** 매니페스트가 있습니다.
-DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 Pod Identity로 받은 IAM 자격 증명으로 접속합니다.
+DB는 클러스터 밖 RDS(Multi-AZ)를 쓰고, WAS는 Secrets Manager의 RDS 관리형 비밀번호로 직접 접속합니다.
 
-요청 흐름: 브라우저 → NLB → Envoy(2a · 2b) → `/api`는 was → RDS Proxy → RDS, 나머지는 web(Nginx)
+요청 흐름: 브라우저 → NLB → Envoy(2a · 2b) → `/api`는 was → RDS, 나머지는 web(Nginx)
 
 ## 구성
 
@@ -14,7 +14,7 @@ DB는 클러스터 밖 RDS(Multi-AZ) + RDS Proxy를 쓰고, WAS는 Pod Identity�
 | redis | `apps/redis` (Helm) | - (공식 `redis` 이미지) | vitapet (WAS 로그인 세션 저장소) |
 | vitapet-cluster | `cluster` (Helm) | - | 클러스터 범위 (NodeClass `vitapet`, NodePool `vitapet` · `monitoring`) |
 | vitapet-base | `apps/base` (Helm) | - | vitapet (namespace) |
-| vitapet-secrets | `apps/secrets` (Helm) | - | vitapet (Secrets Manager → Secret `was-keys` · `redis-auth`) |
+| vitapet-secrets | `apps/secrets` (Helm) | - | vitapet (Secrets Manager → Secret `was-keys` · `redis-auth` · `was-db-credentials`) |
 | external-secrets | Helm `external-secrets` 2.15.0 | - | external-secrets (External Secrets Operator) |
 | vitapet-gateway | `apps/gateway` (Helm) | - | vitapet, envoy-gateway-system (NLB → Envoy) |
 
@@ -123,9 +123,8 @@ kubectl -n vitapet port-forward svc/web 8080:8080   # http://localhost:8080
 
 1. 이 저장소에 쓰기 허용 Deploy key를 등록합니다. 개인 키는 `aws-3-web` · `aws-3-was`의 `secrets.DEPLOY_REPO_SSH_KEY`에 넣습니다.
 2. ECR 저장소 `aws-3-web` · `aws-3-was`는 `aws-3-terraform`이 만듭니다. EKS 노드 IAM Role에 `AmazonEC2ContainerRegistryPullOnly` 정책이 있어야 이미지를 받을 수 있습니다.
-3. `aws-3-terraform`(platform)에 Pod Identity 연결 두 개가 있어야 합니다.
-   - `vitapet`/`was` → `kdt6-aws3-final-prod-iamrole-was`: 없으면 WAS 가 DB 에 로그인하지 못합니다.
-   - `external-secrets`/`external-secrets` → `kdt6-aws3-final-prod-iamrole-external-secrets`: 없으면 Secret `was-keys` · `redis-auth` · `grafana-admin`이 만들어지지 않습니다.
+3. `aws-3-terraform`(platform)에 Pod Identity 연결이 있어야 합니다.
+   - `external-secrets`/`external-secrets` → `kdt6-aws3-final-prod-iamrole-external-secrets`: 없으면 Secret `was-keys` · `redis-auth` · `was-db-credentials` · `grafana-admin`이 만들어지지 않습니다. RDS 관리형 Secret 읽기 권한도 필요합니다.
 4. ArgoCD보다 먼저 노드풀을 직접 적용합니다. 클러스터에 기본 노드풀이 없어, 이것 없이는 ArgoCD Pod도 뜨지 않습니다. API가 프라이빗이라 platform-admin 역할과 SSM 터널로 접속합니다.
 
    ```bash
@@ -155,12 +154,13 @@ terraform apply -var-file=env.dev.tfvars
 ### 비밀 값 준비
 
 비밀 값의 원본은 AWS Secrets Manager 에 둡니다. Secret 은 `aws-3-terraform`(shared)이 빈 상태로 만들고, 값은 처음 한 번 CLI 로 넣습니다. Terraform 으로 값을 만들면 state 에 평문으로 남고, 다시 만들어지면 암호화 키가 바뀌기 때문입니다.
-클러스터에는 External Secrets Operator 가 같은 값을 K8s Secret 으로 옮깁니다 (`apps/secrets`, `addons/kube-prometheus-stack/secrets`, 1시간마다 다시 읽음).
+클러스터에는 External Secrets Operator 가 같은 값을 K8s Secret 으로 옮깁니다 (`apps/secrets`, `addons/kube-prometheus-stack/secrets`, 1시간마다 다시 읽음. `was-db-credentials`는 1분).
 
 | Secrets Manager | 값 (JSON) | K8s Secret | 쓰는 곳 |
 |---|---|---|---|
 | `kdt6-aws3-final-prod-secret-was-keys` | `VITAPET_ENCRYPTION_KEY` (AES-256-GCM), `VITAPET_PHONE_KEY` (전화번호 검색 HMAC) | `was-keys` | was (`keysSecret`) |
 | `kdt6-aws3-final-prod-secret-redis-auth` | `password` | `redis-auth` | redis (`requirepass`), was (`SPRING_DATA_REDIS_PASSWORD`) |
+| `rds!db-...` (RDS가 만들고 관리) | `username`, `password` | `was-db-credentials` | was (`/etc/secrets/db/credentials.json`) |
 | `kdt6-aws3-final-prod-secret-grafana-admin` | `admin-user`, `admin-password` | `grafana-admin` (monitoring) | Grafana 관리자 로그인 |
 
 ```bash
@@ -177,7 +177,8 @@ kubectl -n monitoring get externalsecret
 
 - **암호화 키는 처음 한 번만 넣습니다.** 이미 값이 있으면 다시 실행하지 않습니다. 키가 바뀌면 DB 에 저장된 암호화 데이터를 읽을 수 없습니다. 두 키는 서로 달라야 합니다.
 - Redis 비밀번호를 바꾸면 1시간 안에 Secret 이 바뀌지만, 환경변수로 읽으므로 redis · was Pod 를 다시 시작해야 적용됩니다 (`kubectl -n vitapet rollout restart deploy/redis deploy/was`).
-- Secret 이 없으면 was · redis Pod 가 `CreateContainerConfigError`로 멈춥니다. `kubectl -n vitapet describe externalsecret`으로 원인을 봅니다.
+- DB 비밀번호는 직접 넣지 않습니다. RDS 가 바꾸면 파일로 전달되고, WAS 는 새 연결부터 새 값을 씁니다. Pod 를 다시 시작하지 않습니다.
+- Secret 이 없으면 was · redis Pod 가 `CreateContainerConfigError`로, `was-db-credentials`가 없으면 was Pod 가 `ContainerCreating`으로 멈춥니다. `kubectl -n vitapet describe externalsecret`으로 원인을 봅니다.
 - Grafana 비밀번호도 환경변수로 읽으므로, 바꾸면 Grafana 를 다시 시작합니다 (`kubectl -n monitoring rollout restart deploy/monitoring-grafana`). 로그인 비밀번호는 `aws secretsmanager get-secret-value --secret-id kdt6-aws3-final-prod-secret-grafana-admin` 으로 봅니다.
 - Redis 는 디스크에 저장하지 않습니다. Redis Pod 가 다시 뜨면 모든 사용자가 다시 로그인합니다.
 
@@ -211,7 +212,7 @@ kubectl -n vitapet logs deploy/web
 ## 공통 보안 설정
 
 - non-root 실행, 권한 상승 금지, capability 전부 제거 (PSA `restricted` 통과)
-- 전용 ServiceAccount, Kubernetes API 토큰 마운트 안 함 (was는 Pod Identity 역할만 받음)
+- 전용 ServiceAccount, Kubernetes API 토큰 마운트 안 함
 - PDB `minAvailable: 1`, `preStop` 대기
 
 ## 렌더링 확인 (로컬)

@@ -3,17 +3,11 @@ image:
   repository: 852138520988.dkr.ecr.ap-northeast-2.amazonaws.com/aws-3-was
   tag: "ccc8b73"
 config:
-  # eks 프로파일은 로그를 파일로만 써서 켜지 않는다
-  springProfilesActive: mysql
-  datasourceDriverClassName: software.amazon.jdbc.Driver
-  datasourceUrl: jdbc:aws-wrapper:mysql://kdt6-aws3-final-prod-rds-proxy.proxy-c7mc024oe68s.ap-northeast-2.rds.amazonaws.com:3306/vitapet?wrapperPlugins=iam&sslMode=VERIFY_IDENTITY&iamRegion=ap-northeast-2
+  springProfilesActive: eks
   # 빈 DB 에 처음 설치할 때만 always + replicaCount=1
   sqlInitMode: never
-datasource:
-  # IAM 정책이 이 사용자만 허용한다
-  username: vitapet
-  # 자리표시 값. 실제로는 IAM 토큰으로 접속한다
-  password: "iam-auth"
+db:
+  host: kdt6-aws3-final-prod-rds.c7mc024oe68s.ap-northeast-2.rds.amazonaws.com
 redis:
   sessionNamespace: vitapet:prod:session
   passwordSecret:

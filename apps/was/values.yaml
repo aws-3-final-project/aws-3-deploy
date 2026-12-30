@@ -11,9 +11,7 @@ image:
 imagePullSecrets: []
 
 config:
-  springProfilesActive: mysql
-  datasourceUrl: jdbc:mysql://db:3306/vitapet
-  datasourceDriverClassName: ""
+  springProfilesActive: eks
   # 빈 DB 에 처음 설치할 때만 always + replicaCount=1
   sqlInitMode: never
   logLevel: INFO
@@ -21,9 +19,13 @@ config:
   timezone: Asia/Seoul
   javaOpts: "-XX:MaxRAMPercentage=75"
 
-datasource:
-  username: vitapet
-  password: ""
+# RDS 에 직접 연결한다. 계정은 credentialsSecret 의 credentials.json 에서만 읽는다
+db:
+  host: ""
+  port: 3306
+  # Pod 하나의 최대 연결 수
+  poolMaxSize: 5
+  credentialsSecret: was-db-credentials
 
 service:
   port: 8080
@@ -39,6 +41,8 @@ podSecurityContext:
   runAsNonRoot: true
   runAsUser: 10001
   runAsGroup: 10001
+  # DB 자격 증명 파일을 읽는 그룹
+  fsGroup: 10001
   seccompProfile:
     type: RuntimeDefault
 
@@ -87,7 +91,7 @@ redis:
 # 암호화 키 Secret. 키를 잃으면 기존 데이터를 읽을 수 없다
 keysSecret: ""
 
-# 켜려면 springProfilesActive 에 eks 도 넣는다
+# 켜면 stdout 과 함께 파일에도 쓴다
 logs:
   enabled: false
   claimName: ""

@@ -20,7 +20,6 @@ spec:
       annotations:
         # 값이 바뀌면 Pod 를 다시 만든다. 주석만 바꿔도 다시 만들어진다
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -49,15 +48,15 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ .Values.name }}
-            - secretRef:
-                name: {{ .Values.name }}
             {{- with .Values.keysSecret }}
             - secretRef:
                 name: {{ . }}
             {{- end }}
-          {{- if or .Values.logs.enabled .Values.redis.passwordSecret.name }}
           env:
-          {{- end }}
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
           {{- with .Values.redis.passwordSecret }}
           {{- if .name }}
             - name: SPRING_DATA_REDIS_PASSWORD
@@ -68,13 +67,17 @@ spec:
           {{- end }}
           {{- end }}
           {{- if .Values.logs.enabled }}
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
+            - name: LOGS_ENABLED
+              value: "true"
             - name: LOG_DIR
               value: {{ .Values.logs.mountPath | quote }}
+          {{- end }}
           volumeMounts:
+            # subPath 를 쓰면 비밀번호가 바뀌어도 파일이 갱신되지 않는다
+            - name: db-credentials
+              mountPath: /etc/secrets/db
+              readOnly: true
+          {{- if .Values.logs.enabled }}
             - name: logs
               mountPath: {{ .Values.logs.mountPath }}
               subPathExpr: {{ .Values.logs.dir }}/$(POD_NAME)
@@ -104,8 +107,15 @@ spec:
             failureThreshold: 3
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-      {{- if .Values.logs.enabled }}
       volumes:
+        - name: db-credentials
+          secret:
+            secretName: {{ .Values.db.credentialsSecret }}
+            defaultMode: 0440
+            items:
+              - key: credentials.json
+                path: credentials.json
+      {{- if .Values.logs.enabled }}
         - name: logs
           persistentVolumeClaim:
             claimName: {{ .Values.logs.claimName }}
