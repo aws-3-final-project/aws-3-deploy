@@ -95,3 +95,52 @@ additionalPrometheusRulesMap:
               summary: ArgoCD 상태를 10분 넘게 읽지 못했다
               description: application-controller 가 멈췄으면 자동 배포도 멈춘다. 위의 배포 알림도 그동안 울리지 않는다
               logql: '{namespace="argocd", container="application-controller"}'
+
+  external-secrets:
+    groups:
+      - name: external-secrets
+        rules:
+          - alert: ExternalSecretSyncFailed
+            expr: max by (namespace, name) (externalsecret_status_condition{condition="Ready", status="False"}) == 1
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: '{{ $labels.name }} Secret 을 5분 넘게 가져오지 못했다'
+              description: 이미 만든 Secret 은 남지만 바뀐 비밀번호를 받지 못한다. kubectl -n {{ $labels.namespace }} describe externalsecret {{ $labels.name }} 으로 원인을 확인한다
+              logql: '{namespace="external-secrets"} |= "{{ $labels.name }}"'
+          # 지표가 끊기면 위 알림도 울리지 않는다
+          - alert: ExternalSecretsDown
+            expr: absent(up{job="monitoring/external-secrets"} == 1)
+            for: 10m
+            labels:
+              severity: warning
+              namespace: external-secrets
+            annotations:
+              summary: External Secrets 상태를 10분 넘게 읽지 못했다
+              description: 컨트롤러가 멈췄으면 바뀐 비밀 값이 클러스터에 반영되지 않는다
+              logql: '{namespace="external-secrets"}'
+
+  was:
+    groups:
+      - name: was
+        rules:
+          - alert: WASDBPoolExhausted
+            expr: >-
+              hikaricp_connections_active{job="was"} >= hikaricp_connections_max{job="was"}
+              and hikaricp_connections_pending{job="was"} > 0
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: WAS 의 DB 연결이 2분 넘게 모두 사용 중이다
+              description: 요청이 DB 연결을 기다리고 있다. 느린 쿼리와 DB_POOL_MAX_SIZE 를 확인한다
+          # 비밀번호가 바뀌었거나 DB 에 닿지 않을 때도 울린다
+          - alert: WASDBConnectionTimeout
+            expr: increase(hikaricp_connections_timeout_total{job="was"}[5m]) > 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: WAS 가 DB 연결을 얻지 못해 요청이 실패했다
+              description: 최근 5분 동안 약 {{ $value | humanize }}번 실패했다. DB 연결 수, RDS 상태, was-db-credentials 동기화를 확인한다

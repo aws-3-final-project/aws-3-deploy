@@ -54,6 +54,19 @@ prometheus:
       podMetricsEndpoints:
         - port: metrics
           interval: 30s
+    # Secret 동기화 상태
+    - name: external-secrets
+      namespaceSelector:
+        matchNames:
+          - external-secrets
+      selector:
+        matchLabels:
+          app.kubernetes.io/name: external-secrets
+      podMetricsEndpoints:
+        - port: metrics
+          interval: 30s
+          # namespace 를 ExternalSecret 이 있는 곳으로 남긴다
+          honorLabels: true
     # 사용자 요청 수 · 오류 · 응답 시간
     - name: envoy-proxy
       namespaceSelector:
