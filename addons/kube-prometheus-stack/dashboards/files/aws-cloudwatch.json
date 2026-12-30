@@ -1,39 +1,21 @@
 {
   "uid": "aws-cloudwatch-overview",
-  "title": "AWS 리소스 (CloudWatch)",
-  "tags": [
-    "aws",
-    "cloudwatch",
-    "vitapet"
-  ],
+  "title": "VitaPet / Detail / AWS",
+  "tags": ["aws", "cloudwatch", "vitapet", "detail"],
   "timezone": "browser",
   "editable": true,
   "schemaVersion": 39,
   "version": 1,
   "refresh": "5m",
-  "time": {
-    "from": "now-6h",
-    "to": "now"
-  },
+  "time": {"from": "now-6h", "to": "now"},
   "templating": {
     "list": [
       {
         "name": "rds",
         "label": "RDS",
         "type": "query",
-        "datasource": {
-          "type": "cloudwatch",
-          "uid": "cloudwatch"
-        },
-        "query": {
-          "refId": "CloudWatchVariableQueryEditor-VariableQuery",
-          "queryType": "dimensionValues",
-          "region": "default",
-          "namespace": "AWS/RDS",
-          "metricName": "CPUUtilization",
-          "dimensionKey": "DBInstanceIdentifier",
-          "dimensionFilters": {}
-        },
+        "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+        "query": {"refId": "CloudWatchVariableQueryEditor-VariableQuery", "queryType": "dimensionValues", "region": "default", "namespace": "AWS/RDS", "metricName": "CPUUtilization", "dimensionKey": "DBInstanceIdentifier", "dimensionFilters": {}},
         "refresh": 2,
         "sort": 1,
         "multi": false,
@@ -46,44 +28,8 @@
         "name": "nlb",
         "label": "NLB",
         "type": "query",
-        "datasource": {
-          "type": "cloudwatch",
-          "uid": "cloudwatch"
-        },
-        "query": {
-          "refId": "CloudWatchVariableQueryEditor-VariableQuery",
-          "queryType": "dimensionValues",
-          "region": "default",
-          "namespace": "AWS/NetworkELB",
-          "metricName": "ActiveFlowCount",
-          "dimensionKey": "LoadBalancer",
-          "dimensionFilters": {}
-        },
-        "refresh": 2,
-        "sort": 1,
-        "multi": false,
-        "includeAll": false,
-        "current": {},
-        "options": [],
-        "hide": 0
-      },
-      {
-        "name": "natgw",
-        "label": "NAT Gateway",
-        "type": "query",
-        "datasource": {
-          "type": "cloudwatch",
-          "uid": "cloudwatch"
-        },
-        "query": {
-          "refId": "CloudWatchVariableQueryEditor-VariableQuery",
-          "queryType": "dimensionValues",
-          "region": "default",
-          "namespace": "AWS/NATGateway",
-          "metricName": "BytesOutToDestination",
-          "dimensionKey": "NatGatewayId",
-          "dimensionFilters": {}
-        },
+        "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+        "query": {"refId": "CloudWatchVariableQueryEditor-VariableQuery", "queryType": "dimensionValues", "region": "default", "namespace": "AWS/NetworkELB", "metricName": "ActiveFlowCount", "dimensionKey": "LoadBalancer", "dimensionFilters": {}},
         "refresh": 2,
         "sort": 1,
         "multi": false,
@@ -94,900 +40,208 @@
       }
     ]
   },
-  "annotations": {
-    "list": []
-  },
+  "annotations": {"list": []},
+  "links": [{"type": "dashboards", "title": "VitaPet", "tags": ["vitapet"], "asDropdown": false, "includeVars": false, "keepTime": true, "targetBlank": false, "icon": "external link", "tooltip": "", "url": ""}],
   "panels": [
+    {"id": 1, "type": "row", "title": "RDS ($rds)", "collapsed": false, "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1}, "panels": []},
     {
-      "type": "row",
-      "title": "RDS ($rds)",
-      "id": 1,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      },
-      "panels": []
-    },
-    {
-      "type": "timeseries",
-      "title": "CPU 사용률",
-      "description": "80% 이상이 지속되면 인스턴스 크기 검토",
       "id": 2,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/RDS",
-          "metricName": "CPUUtilization",
-          "dimensions": {
-            "DBInstanceIdentifier": "$rds"
-          },
-          "statistic": "Average",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "CPUUtilization"
-        }
-      ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 1
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
+      "type": "canvas",
+      "title": "",
+      "transparent": true,
+      "gridPos": {"x": 0, "y": 1, "w": 1, "h": 8},
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "root": {"type": "frame", "name": "root", "elements": [{"type": "text", "name": "limit", "config": {"text": {"mode": "fixed", "fixed": "80%"}, "size": 22, "color": {"fixed": "red"}, "align": "right", "valign": "middle"}, "constraint": {"horizontal": "leftright", "vertical": "top"}, "placement": {"left": 0, "right": 0, "top": 74.4, "height": 30}}]}
       }
     },
     {
-      "type": "timeseries",
-      "title": "DB 연결 수",
-      "description": "WAS 와 관리용 접속을 합친 수. 한도 약 128개",
       "id": 3,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/RDS",
-          "metricName": "DatabaseConnections",
-          "dimensions": {
-            "DBInstanceIdentifier": "$rds"
-          },
-          "statistic": "Average",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "DatabaseConnections"
-        }
-      ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 1
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
+      "type": "timeseries",
+      "title": "CPU Utilization",
+      "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+      "targets": [{"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "CPUUtilization", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Average", "matchExact": true, "label": "CPUUtilization"}],
+      "gridPos": {"x": 1, "y": 1, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "percent", "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 900000, "thresholdsStyle": {"mode": "line+area"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 80}]}, "min": 0, "max": 100}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "multi", "sort": "none"}}
     },
     {
-      "type": "timeseries",
-      "title": "남은 메모리",
-      "description": "계속 줄어들면 메모리 부족 위험",
       "id": 4,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
+      "type": "stat",
+      "title": "Slack Alert",
+      "datasource": {"type": "datasource", "uid": "-- Mixed --"},
+      "gridPos": {"x": 9, "y": 1, "w": 3, "h": 8},
       "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/RDS",
-          "metricName": "FreeableMemory",
-          "dimensions": {
-            "DBInstanceIdentifier": "$rds"
-          },
-          "statistic": "Minimum",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "FreeableMemory"
-        }
+        {"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "CPUUtilization", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Average", "matchExact": true, "label": "Now", "datasource": {"type": "cloudwatch", "uid": "cloudwatch"}},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "vector(80)", "legendFormat": "> limit", "instant": true, "range": false}
       ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 1
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
+      "fieldConfig": {"defaults": {"unit": "percent", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 80}]}, "decimals": 1}, "overrides": [{"matcher": {"id": "byName", "options": "> limit"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "displayName", "value": "Alert above"}, {"id": "decimals", "value": 0}]}]},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "orientation": "horizontal", "text": {"titleSize": 14, "valueSize": 46}}
     },
     {
-      "type": "timeseries",
-      "title": "남은 저장 공간",
-      "description": "0 에 가까워지면 쓰기 불가",
       "id": 5,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/RDS",
-          "metricName": "FreeStorageSpace",
-          "dimensions": {
-            "DBInstanceIdentifier": "$rds"
-          },
-          "statistic": "Minimum",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "FreeStorageSpace"
-        }
-      ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 9
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
+      "type": "canvas",
+      "title": "",
+      "transparent": true,
+      "gridPos": {"x": 12, "y": 1, "w": 1, "h": 8},
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "root": {"type": "frame", "name": "root", "elements": [{"type": "text", "name": "limit", "config": {"text": {"mode": "fixed", "fixed": "80"}, "size": 22, "color": {"fixed": "red"}, "align": "right", "valign": "middle"}, "constraint": {"horizontal": "leftright", "vertical": "top"}, "placement": {"left": 0, "right": 0, "top": 114.5, "height": 30}}]}
       }
     },
     {
-      "type": "timeseries",
-      "title": "읽기 · 쓰기 지연",
-      "description": "디스크 I/O 1건당 평균 시간",
       "id": 6,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/RDS",
-          "metricName": "ReadLatency",
-          "dimensions": {
-            "DBInstanceIdentifier": "$rds"
-          },
-          "statistic": "Average",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "Read"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/RDS",
-          "metricName": "WriteLatency",
-          "dimensions": {
-            "DBInstanceIdentifier": "$rds"
-          },
-          "statistic": "Average",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "Write"
-        }
-      ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 9
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
+      "type": "timeseries",
+      "title": "Database Connections",
+      "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+      "targets": [{"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "DatabaseConnections", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Average", "matchExact": true, "label": "DatabaseConnections"}],
+      "gridPos": {"x": 13, "y": 1, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 900000, "thresholdsStyle": {"mode": "line+area"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 80}]}, "min": 0, "max": 130}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "multi", "sort": "none"}}
     },
     {
-      "type": "timeseries",
-      "title": "읽기 · 쓰기 IOPS",
-      "description": "gp3 기준 IOPS 한도와 비교",
       "id": 7,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
+      "type": "stat",
+      "title": "Slack Alert",
+      "datasource": {"type": "datasource", "uid": "-- Mixed --"},
+      "gridPos": {"x": 21, "y": 1, "w": 3, "h": 8},
       "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/RDS",
-          "metricName": "ReadIOPS",
-          "dimensions": {
-            "DBInstanceIdentifier": "$rds"
-          },
-          "statistic": "Average",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "Read"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/RDS",
-          "metricName": "WriteIOPS",
-          "dimensions": {
-            "DBInstanceIdentifier": "$rds"
-          },
-          "statistic": "Average",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "Write"
-        }
+        {"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "DatabaseConnections", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Maximum", "matchExact": true, "label": "Now", "datasource": {"type": "cloudwatch", "uid": "cloudwatch"}},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "vector(80)", "legendFormat": "> limit", "instant": true, "range": false}
       ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 9
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "iops",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
+      "fieldConfig": {"defaults": {"unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 80}]}, "decimals": 0}, "overrides": [{"matcher": {"id": "byName", "options": "> limit"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "displayName", "value": "Alert above"}, {"id": "decimals", "value": 0}]}]},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "orientation": "horizontal", "text": {"titleSize": 14, "valueSize": 46}}
+    },
+    {
+      "id": 8,
+      "type": "canvas",
+      "title": "",
+      "transparent": true,
+      "gridPos": {"x": 0, "y": 9, "w": 1, "h": 8},
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "root": {"type": "frame", "name": "root", "elements": [{"type": "text", "name": "limit", "config": {"text": {"mode": "fixed", "fixed": "2 GB"}, "size": 18, "color": {"fixed": "red"}, "align": "right", "valign": "middle"}, "constraint": {"horizontal": "leftright", "vertical": "top"}, "placement": {"left": 0, "right": 0, "top": 230.6, "height": 30}}]}
       }
     },
     {
-      "type": "row",
-      "title": "NLB ($nlb)",
-      "id": 12,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 17
-      },
-      "panels": []
+      "id": 9,
+      "type": "timeseries",
+      "title": "Free Storage Space",
+      "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+      "targets": [{"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "FreeStorageSpace", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Minimum", "matchExact": true, "label": "FreeStorageSpace"}],
+      "gridPos": {"x": 1, "y": 9, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "decbytes", "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 900000, "thresholdsStyle": {"mode": "line+area"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "red", "value": 2000000000}, {"color": "transparent", "value": 2001999999.9999998}]}, "min": 0, "max": 25000000000.0}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": false}, "tooltip": {"mode": "multi", "sort": "none"}}
     },
     {
-      "type": "timeseries",
-      "title": "정상 · 비정상 대상",
-      "description": "대상 그룹별 Envoy Pod 상태",
-      "id": 13,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
+      "id": 10,
+      "type": "stat",
+      "title": "Slack Alert",
+      "datasource": {"type": "datasource", "uid": "-- Mixed --"},
+      "gridPos": {"x": 9, "y": 9, "w": 3, "h": 8},
+      "targets": [
+        {"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "FreeStorageSpace", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Minimum", "matchExact": true, "label": "Now", "datasource": {"type": "cloudwatch", "uid": "cloudwatch"}},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "vector(2000000000)", "legendFormat": "< limit", "instant": true, "range": false}
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "decbytes", "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 2000000000}]}, "decimals": 1},
+        "overrides": [{"matcher": {"id": "byName", "options": "< limit"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "displayName", "value": "Alert below"}, {"id": "decimals", "value": 0}]}]
       },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "orientation": "horizontal", "text": {"titleSize": 14, "valueSize": 46}}
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Freeable Memory",
+      "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+      "targets": [{"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "FreeableMemory", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Minimum", "matchExact": true, "label": "FreeableMemory"}],
+      "gridPos": {"x": 12, "y": 9, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "bytes", "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 900000}}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}}
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Read / Write Latency",
+      "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+      "targets": [
+        {"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "ReadLatency", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Average", "matchExact": true, "label": "Read"},
+        {"refId": "B", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "WriteLatency", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Average", "matchExact": true, "label": "Write"}
+      ],
+      "gridPos": {"x": 0, "y": 17, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "s", "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 900000}, "min": 0}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}}
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Read / Write IOPS",
+      "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+      "targets": [
+        {"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "ReadIOPS", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Average", "matchExact": true, "label": "Read"},
+        {"refId": "B", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "WriteIOPS", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Average", "matchExact": true, "label": "Write"}
+      ],
+      "gridPos": {"x": 8, "y": 17, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "iops", "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 900000}, "min": 0}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}}
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Disk Queue Depth",
+      "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+      "targets": [{"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/RDS", "metricName": "DiskQueueDepth", "dimensions": {"DBInstanceIdentifier": "$rds"}, "statistic": "Average", "matchExact": true, "label": "Queue depth"}],
+      "gridPos": {"x": 16, "y": 17, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 900000}, "min": 0}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}}
+    },
+    {"id": 15, "type": "row", "title": "NLB ($nlb)", "collapsed": false, "gridPos": {"x": 0, "y": 25, "w": 24, "h": 1}, "panels": []},
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Healthy / Unhealthy Targets",
+      "datasource": {"type": "cloudwatch", "uid": "cloudwatch"},
+      "targets": [
+        {"refId": "A", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/NetworkELB", "metricName": "HealthyHostCount", "dimensions": {"LoadBalancer": "$nlb", "TargetGroup": "*"}, "statistic": "Minimum", "matchExact": true, "label": "Healthy ${PROP('Dim.TargetGroup')}"},
+        {"refId": "B", "queryMode": "Metrics", "metricQueryType": 0, "metricEditorMode": 0, "region": "default", "namespace": "AWS/NetworkELB", "metricName": "UnHealthyHostCount", "dimensions": {"LoadBalancer": "$nlb", "TargetGroup": "*"}, "statistic": "Maximum", "matchExact": true, "label": "Unhealthy ${PROP('Dim.TargetGroup')}"}
+      ],
+      "gridPos": {"x": 0, "y": 26, "w": 21, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "short", "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 900000}, "min": 0}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "none"}}
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Slack Alert",
+      "datasource": {"type": "datasource", "uid": "-- Mixed --"},
+      "gridPos": {"x": 21, "y": 26, "w": 3, "h": 8},
       "targets": [
         {
           "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
           "queryMode": "Metrics",
           "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/NetworkELB",
-          "metricName": "HealthyHostCount",
-          "dimensions": {
-            "LoadBalancer": "$nlb"
-          },
-          "statistic": "Minimum",
-          "period": "",
-          "matchExact": false,
-          "id": "",
-          "expression": "",
-          "label": "Healthy {{TargetGroup}}"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
+          "metricEditorMode": 1,
           "region": "default",
           "namespace": "AWS/NetworkELB",
           "metricName": "UnHealthyHostCount",
-          "dimensions": {
-            "LoadBalancer": "$nlb"
-          },
+          "dimensions": {},
           "statistic": "Maximum",
-          "period": "",
-          "matchExact": false,
-          "id": "",
-          "expression": "",
-          "label": "UnHealthy {{TargetGroup}}"
-        }
+          "matchExact": true,
+          "id": "unhealthy",
+          "expression": "MAX(SEARCH('{AWS/NetworkELB,LoadBalancer,TargetGroup} MetricName=\"UnHealthyHostCount\" LoadBalancer=\"$nlb\"', 'Maximum', 60))",
+          "label": "Unhealthy now",
+          "datasource": {"type": "cloudwatch", "uid": "cloudwatch"}
+        },
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "vector(1)", "legendFormat": "> limit", "instant": true, "range": false}
       ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 18
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "연결 흐름",
-      "description": "동시 연결과 새 연결 수",
-      "id": 14,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/NetworkELB",
-          "metricName": "ActiveFlowCount",
-          "dimensions": {
-            "LoadBalancer": "$nlb"
-          },
-          "statistic": "Average",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "Active"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/NetworkELB",
-          "metricName": "NewFlowCount",
-          "dimensions": {
-            "LoadBalancer": "$nlb"
-          },
-          "statistic": "Sum",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "New"
-        }
-      ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 18
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "처리량 · 리셋",
-      "description": "Target RST 는 단위 없는 개수",
-      "id": 15,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/NetworkELB",
-          "metricName": "ProcessedBytes",
-          "dimensions": {
-            "LoadBalancer": "$nlb"
-          },
-          "statistic": "Sum",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "ProcessedBytes"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/NetworkELB",
-          "metricName": "TCP_Target_Reset_Count",
-          "dimensions": {
-            "LoadBalancer": "$nlb"
-          },
-          "statistic": "Sum",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "Target RST"
-        }
-      ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 18
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "row",
-      "title": "NAT Gateway ($natgw)",
-      "id": 16,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 26
-      },
-      "panels": []
-    },
-    {
-      "type": "timeseries",
-      "title": "포트 할당 오류",
-      "description": "0 이 아니면 외부 연결 실패 (NAT 1개 구성)",
-      "id": 17,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/NATGateway",
-          "metricName": "ErrorPortAllocation",
-          "dimensions": {
-            "NatGatewayId": "$natgw"
-          },
-          "statistic": "Sum",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "ErrorPortAllocation"
-        }
-      ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 27
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "드롭 패킷",
-      "description": "NAT 장애나 과부하 신호",
-      "id": 18,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/NATGateway",
-          "metricName": "PacketsDropCount",
-          "dimensions": {
-            "NatGatewayId": "$natgw"
-          },
-          "statistic": "Sum",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "PacketsDropCount"
-        }
-      ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 27
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "외부 전송량 · 연결",
-      "description": "ActiveConnections 는 단위 없는 개수",
-      "id": 19,
-      "datasource": {
-        "type": "cloudwatch",
-        "uid": "cloudwatch"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/NATGateway",
-          "metricName": "BytesOutToDestination",
-          "dimensions": {
-            "NatGatewayId": "$natgw"
-          },
-          "statistic": "Sum",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "BytesOut"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "cloudwatch",
-            "uid": "cloudwatch"
-          },
-          "queryMode": "Metrics",
-          "metricQueryType": 0,
-          "metricEditorMode": 0,
-          "region": "default",
-          "namespace": "AWS/NATGateway",
-          "metricName": "ActiveConnectionCount",
-          "dimensions": {
-            "NatGatewayId": "$natgw"
-          },
-          "statistic": "Maximum",
-          "period": "",
-          "matchExact": true,
-          "id": "",
-          "expression": "",
-          "label": "ActiveConnections"
-        }
-      ],
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 27
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "custom": {
-            "fillOpacity": 10
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      }
+      "fieldConfig": {"defaults": {"unit": "short", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}, "decimals": 0}, "overrides": [{"matcher": {"id": "byName", "options": "> limit"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "displayName", "value": "Alert from"}, {"id": "decimals", "value": 0}]}]},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "orientation": "horizontal", "text": {"titleSize": 14, "valueSize": 46}}
     }
   ]
 }

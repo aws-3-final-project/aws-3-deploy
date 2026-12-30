@@ -1,4 +1,6 @@
 grafana:
+  defaultDashboardsEnabled: false
+
   admin:
     existingSecret: grafana-admin
     userKey: admin-user

@@ -1,0 +1,245 @@
+{
+  "uid": "vitapet-cluster",
+  "title": "VitaPet / Detail / Cluster",
+  "tags": ["vitapet", "detail"],
+  "timezone": "browser",
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {"from": "now-1h", "to": "now"},
+  "graphTooltip": 1,
+  "templating": {"list": []},
+  "annotations": {"list": []},
+  "links": [{"type": "dashboards", "title": "VitaPet", "tags": ["vitapet"], "asDropdown": false, "includeVars": false, "keepTime": true, "targetBlank": false, "icon": "external link", "tooltip": "", "url": ""}],
+  "panels": [
+    {"id": 1, "type": "row", "title": "Status", "collapsed": false, "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1}, "panels": []},
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Ready Nodes",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})", "legendFormat": "Nodes", "instant": true, "range": false}],
+      "gridPos": {"x": 0, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "none", "graphMode": "none", "textMode": "auto", "justifyMode": "auto", "orientation": "auto"}
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "NotReady Nodes",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=~\"false|unknown\"})", "legendFormat": "Nodes", "instant": true, "range": false}],
+      "gridPos": {"x": 6, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "auto", "justifyMode": "auto", "orientation": "auto"}
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Running Pods",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(kube_pod_status_phase{phase=\"Running\"})", "legendFormat": "Pod", "instant": true, "range": false}],
+      "gridPos": {"x": 12, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "none", "graphMode": "none", "textMode": "auto", "justifyMode": "auto", "orientation": "auto"}
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Pending Pods",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum(kube_pod_status_phase{phase=\"Pending\"}) or vector(0)", "legendFormat": "Pod", "instant": true, "range": false}],
+      "gridPos": {"x": 18, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}}},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "auto", "justifyMode": "auto", "orientation": "auto"}
+    },
+    {"id": 6, "type": "row", "title": "Resources", "collapsed": false, "gridPos": {"x": 0, "y": 6, "w": 24, "h": 1}, "panels": []},
+    {
+      "id": 7,
+      "type": "canvas",
+      "title": "",
+      "transparent": true,
+      "gridPos": {"x": 0, "y": 7, "w": 1, "h": 8},
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "root": {"type": "frame", "name": "root", "elements": [{"type": "text", "name": "limit", "config": {"text": {"mode": "fixed", "fixed": "90%"}, "size": 22, "color": {"fixed": "red"}, "align": "right", "valign": "middle"}, "constraint": {"horizontal": "leftright", "vertical": "top"}, "placement": {"left": 0, "right": 0, "top": 52.7, "height": 30}}]}
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Node CPU Utilization",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "(1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[$__rate_interval]))) * on (instance) group_left (nodename) node_uname_info{job=\"node-exporter\"}", "legendFormat": "{{nodename}}"}],
+      "gridPos": {"x": 1, "y": 7, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000, "thresholdsStyle": {"mode": "line+area"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.9}]}}},
+      "options": {"legend": {"displayMode": "list", "placement": "right", "showLegend": true, "width": 130}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Target",
+      "datasource": {"type": "datasource", "uid": "-- Mixed --"},
+      "gridPos": {"x": 9, "y": 7, "w": 3, "h": 8},
+      "targets": [
+        {"expr": "max((1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[$__rate_interval]))))", "legendFormat": "Now", "instant": true, "range": false, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "vector(0.9)", "legendFormat": "> limit", "instant": true, "range": false}
+      ],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.9}]}, "decimals": 0}, "overrides": [{"matcher": {"id": "byName", "options": "> limit"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "displayName", "value": "Target"}, {"id": "decimals", "value": 0}]}]},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "orientation": "horizontal", "text": {"titleSize": 14, "valueSize": 46}}
+    },
+    {
+      "id": 10,
+      "type": "canvas",
+      "title": "",
+      "transparent": true,
+      "gridPos": {"x": 12, "y": 7, "w": 1, "h": 8},
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "root": {"type": "frame", "name": "root", "elements": [{"type": "text", "name": "limit", "config": {"text": {"mode": "fixed", "fixed": "90%"}, "size": 22, "color": {"fixed": "red"}, "align": "right", "valign": "middle"}, "constraint": {"horizontal": "leftright", "vertical": "top"}, "placement": {"left": 0, "right": 0, "top": 52.7, "height": 30}}]}
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Node Memory Utilization",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "(1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}) * on (instance) group_left (nodename) node_uname_info{job=\"node-exporter\"}", "legendFormat": "{{nodename}}"}],
+      "gridPos": {"x": 13, "y": 7, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000, "thresholdsStyle": {"mode": "line+area"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.9}]}}},
+      "options": {"legend": {"displayMode": "list", "placement": "right", "showLegend": true, "width": 130}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Slack Alert",
+      "datasource": {"type": "datasource", "uid": "-- Mixed --"},
+      "gridPos": {"x": 21, "y": 7, "w": 3, "h": 8},
+      "targets": [
+        {"expr": "max((1 - node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"}))", "legendFormat": "Now", "instant": true, "range": false, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "vector(0.9)", "legendFormat": "> limit", "instant": true, "range": false}
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "percentunit", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.9}]}, "decimals": 0},
+        "overrides": [{"matcher": {"id": "byName", "options": "> limit"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "displayName", "value": "Alert above"}, {"id": "decimals", "value": 0}]}]
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "orientation": "horizontal", "text": {"titleSize": 14, "valueSize": 46}}
+    },
+    {
+      "id": 13,
+      "type": "canvas",
+      "title": "",
+      "transparent": true,
+      "gridPos": {"x": 0, "y": 15, "w": 1, "h": 8},
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "root": {"type": "frame", "name": "root", "elements": [{"type": "text", "name": "limit", "config": {"text": {"mode": "fixed", "fixed": "95%"}, "size": 22, "color": {"fixed": "red"}, "align": "right", "valign": "middle"}, "constraint": {"horizontal": "leftright", "vertical": "top"}, "placement": {"left": 0, "right": 0, "top": 41.9, "height": 30}}]}
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Node Filesystem Usage",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (instance) ((1 - node_filesystem_avail_bytes{job=\"node-exporter\",fstype!=\"\"} / node_filesystem_size_bytes{job=\"node-exporter\",fstype!=\"\"}) and (node_filesystem_readonly{job=\"node-exporter\"} == 0) and (node_filesystem_size_bytes{job=\"node-exporter\"} > 5e9)) * on (instance) group_left (nodename) node_uname_info{job=\"node-exporter\"}",
+          "legendFormat": "{{nodename}}"
+        }
+      ],
+      "gridPos": {"x": 1, "y": 15, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000, "thresholdsStyle": {"mode": "line+area"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.95}]}}},
+      "options": {"legend": {"displayMode": "list", "placement": "right", "showLegend": true, "width": 130}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Slack Alert",
+      "datasource": {"type": "datasource", "uid": "-- Mixed --"},
+      "gridPos": {"x": 9, "y": 15, "w": 3, "h": 8},
+      "targets": [
+        {
+          "expr": "max(max by (instance) ((1 - node_filesystem_avail_bytes{job=\"node-exporter\",fstype!=\"\"} / node_filesystem_size_bytes{job=\"node-exporter\",fstype!=\"\"}) and (node_filesystem_readonly{job=\"node-exporter\"} == 0) and (node_filesystem_size_bytes{job=\"node-exporter\"} > 5e9)))",
+          "legendFormat": "Now",
+          "instant": true,
+          "range": false,
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"}
+        },
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "vector(0.95)", "legendFormat": "> limit", "instant": true, "range": false}
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "percentunit", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.95}]}, "decimals": 0},
+        "overrides": [{"matcher": {"id": "byName", "options": "> limit"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "displayName", "value": "Alert above"}, {"id": "decimals", "value": 0}]}]
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "orientation": "horizontal", "text": {"titleSize": 14, "valueSize": 46}}
+    },
+    {
+      "id": 16,
+      "type": "canvas",
+      "title": "",
+      "transparent": true,
+      "gridPos": {"x": 12, "y": 15, "w": 1, "h": 8},
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "root": {"type": "frame", "name": "root", "elements": [{"type": "text", "name": "limit", "config": {"text": {"mode": "fixed", "fixed": "97%"}, "size": 22, "color": {"fixed": "red"}, "align": "right", "valign": "middle"}, "constraint": {"horizontal": "leftright", "vertical": "top"}, "placement": {"left": 0, "right": 0, "top": 37.5, "height": 30}}]}
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "PVC Usage",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "max by (persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\"} / kubelet_volume_stats_capacity_bytes{job=\"kubelet\"})", "legendFormat": "{{persistentvolumeclaim}}"}],
+      "gridPos": {"x": 13, "y": 15, "w": 8, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000, "thresholdsStyle": {"mode": "line+area"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.97}]}}},
+      "options": {"legend": {"displayMode": "list", "placement": "right", "showLegend": true, "width": 130}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Slack Alert",
+      "datasource": {"type": "datasource", "uid": "-- Mixed --"},
+      "gridPos": {"x": 21, "y": 15, "w": 3, "h": 8},
+      "targets": [
+        {"expr": "max(max by (persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job=\"kubelet\"} / kubelet_volume_stats_capacity_bytes{job=\"kubelet\"}))", "legendFormat": "Now", "instant": true, "range": false, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "vector(0.97)", "legendFormat": "> limit", "instant": true, "range": false}
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "percentunit", "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.97}]}, "decimals": 0},
+        "overrides": [{"matcher": {"id": "byName", "options": "> limit"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "displayName", "value": "Alert above"}, {"id": "decimals", "value": 0}]}]
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center", "orientation": "horizontal", "text": {"titleSize": 14, "valueSize": 46}}
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Node Network Receive",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (instance) (rate(node_network_receive_bytes_total{job=\"node-exporter\",device!~\"lo|veth.*|eni.*|cali.*|docker.*|br-.*|dummy.*|pod-id.*\"}[$__rate_interval])) * on (instance) group_left (nodename) node_uname_info{job=\"node-exporter\"}", "legendFormat": "{{nodename}}"}],
+      "gridPos": {"x": 0, "y": 23, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "Bps", "min": 0, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000}}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Node Network Transmit",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "sum by (instance) (rate(node_network_transmit_bytes_total{job=\"node-exporter\",device!~\"lo|veth.*|eni.*|cali.*|docker.*|br-.*|dummy.*|pod-id.*\"}[$__rate_interval])) * on (instance) group_left (nodename) node_uname_info{job=\"node-exporter\"}", "legendFormat": "{{nodename}}"}],
+      "gridPos": {"x": 12, "y": 23, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "Bps", "min": 0, "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": 120000}}},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}}
+    }
+  ]
+}

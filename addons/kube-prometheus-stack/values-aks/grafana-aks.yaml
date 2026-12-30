@@ -1,4 +1,7 @@
 grafana:
+  # AKS 는 차트 기본 대시보드로 Pod 와 노드를 본다
+  defaultDashboardsEnabled: true
+
   # Azure Monitor 를 읽는 관리 ID
   serviceAccount:
     annotations:
