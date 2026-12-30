@@ -111,7 +111,7 @@ grafana:
                 - refId: C
                   datasourceUid: __expr__
                   model: {refId: C, type: threshold, expression: B, conditions: [{evaluator: {type: gt, params: [80]}}]}
-            # 기준 80개: RDS Proxy 한도 약 102개
+            # 기준 80개: RDS 한도(max_connections) 약 128개의 60% 남짓
             - uid: rds-too-many-connections
               title: RDSTooManyConnections
               condition: C
@@ -120,8 +120,8 @@ grafana:
               execErrState: KeepLast
               labels: {severity: warning, cloud: aws}
               annotations:
-                summary: 'RDS 연결 수가 한도에 가깝다 (지금 {{`{{ printf "%.0f" $values.B.Value }}`}}개, 한도 약 102개)'
-                description: '한도를 넘으면 새 연결이 거절된다. WAS 의 연결 풀 크기와 RDS Proxy 를 확인한다'
+                summary: 'RDS 연결 수가 한도에 가깝다 (지금 {{`{{ printf "%.0f" $values.B.Value }}`}}개, 한도 약 128개)'
+                description: '한도를 넘으면 새 연결이 거절된다. WAS 의 Pod 수와 연결 풀 크기(DB_POOL_MAX_SIZE)를 확인한다'
               data:
                 - refId: A
                   relativeTimeRange: {from: 1200, to: 0}
