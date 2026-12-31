@@ -16,3 +16,19 @@ envoyProxy:
       # aws-3-terraform 이 만든 고정 IP
       service.beta.kubernetes.io/azure-pip-name: kdt6-aws3-final-prod-pip-lb
       service.beta.kubernetes.io/azure-load-balancer-resource-group: kdt6-aws3-final-rg
+
+# Helm 은 목록을 통째로 바꾸므로 values.yaml 의 web, was 도 적는다
+routes:
+  - name: web
+    path: /
+    port: 8080
+  - name: was
+    path: /api
+    port: 8080
+  # 호스트 이름이 있는 규칙이 우선이라, 이 도메인은 /api 까지 모두 dr-web 으로 간다
+  - name: dr-web
+    path: /
+    port: 8080
+    hostnames: [azure.vitapet.site]
+    # dr-was 의 쿠키가 HTTPS 에서만 동작한다
+    listener: https

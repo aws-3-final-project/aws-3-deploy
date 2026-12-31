@@ -61,6 +61,14 @@ jobs:
             namespace: vitapet
             values: values-eks.yaml
             overlay: values-aks.yaml
+          - release: dr-web
+            chart: apps/web
+            namespace: vitapet
+            overlay: ../dr-web/values-aks.yaml
+          - release: dr-was
+            chart: apps/dr-was
+            namespace: vitapet
+            overlay: values-aks.yaml
           - release: redis-aks
             chart: apps/redis
             namespace: vitapet

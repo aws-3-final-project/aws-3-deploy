@@ -1,0 +1,47 @@
+# apps/dr-web/values-aks.yaml 의 was.host 와 같아야 한다
+name: dr-was
+
+image:
+  repository: kdt6aws3finalprodacr.azurecr.io/aws-3-dr-was
+  tag: "0000000"
+  pullPolicy: IfNotPresent
+
+config:
+  # SIMULATION: 인프라를 바꾸지 않음, LIVE: 실제 전환
+  # 로그인이 없으므로 LIVE 전에 Gateway 에서 접속 IP 를 제한한다
+  drMode: SIMULATION
+  # 앞에 있는 Nginx(dr-web) 1개
+  trustProxy: 1
+  noticeUrl: ""
+
+# 컨테이너 포트로도 쓴다. apps/dr-web/values-aks.yaml 의 was.port 와 같아야 한다
+service:
+  port: 8000
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+
+# Service 에서 빠지는 동안 요청을 계속 받는다
+preStopSleepSeconds: 5
+
+serviceAccount:
+  automountToken: false

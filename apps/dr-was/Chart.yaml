@@ -1,0 +1,6 @@
+apiVersion: v2
+name: container-project-dr-was
+description: VitaPet DR 대시보드 API (Node.js, Deployment + ClusterIP)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

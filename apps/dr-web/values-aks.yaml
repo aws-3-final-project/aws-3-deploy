@@ -1,0 +1,16 @@
+# apps/web 차트에 덮어쓰는 DR 대시보드 화면 값. image 는 aws-3-dr-web CI 가 바꾼다
+name: dr-web
+replicaCount: 1
+image:
+  repository: kdt6aws3finalprodacr.azurecr.io/aws-3-dr-web
+  tag: "98713d9"
+was:
+  host: dr-was
+  port: 8000
+# 앱 노드는 DR 때만 있으므로 항상 있는 노드에 띄운다
+nodeSelector:
+  role: monitoring
+topologySpreadConstraints: []
+# Pod 가 1개라 켜면 노드 업그레이드가 막힌다
+pdb:
+  enabled: false

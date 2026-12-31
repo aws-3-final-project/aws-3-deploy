@@ -11,6 +11,8 @@ DB는 클러스터 밖 RDS(Multi-AZ)를 쓰고, WAS는 Secrets Manager의 RDS �
 |---|---|---|---|
 | was | `apps/was` (Helm) | `aws-3-final-project/aws-3-was` | vitapet |
 | web | `apps/web` (Helm) | `aws-3-final-project/aws-3-web` | vitapet |
+| dr-web (AKS) | `apps/web` (Helm) + `apps/dr-web/values-aks.yaml` | `aws-3-final-project/aws-3-dr-web` | vitapet (DR 대시보드 화면) |
+| dr-was (AKS) | `apps/dr-was` (Helm) | `aws-3-final-project/aws-3-dr-was` | vitapet (DR 대시보드 API) |
 | redis | `apps/redis` (Helm) | - (공식 `redis` 이미지) | vitapet (WAS 로그인 세션 저장소) |
 | vitapet-cluster | `cluster` (Helm) | - | 클러스터 범위 (NodeClass `vitapet`, NodePool `vitapet` · `monitoring`) |
 | vitapet-base | `apps/base` (Helm) | - | vitapet (namespace) |
@@ -26,7 +28,7 @@ DB는 클러스터 밖 RDS(Multi-AZ)를 쓰고, WAS는 Secrets Manager의 RDS �
 │   ├── repo-envoyproxy.yaml      # Envoy Gateway OCI Helm 저장소 등록
 │   └── app-*.yaml                # Application
 ├── argocd-aks/                   # AKS 의 ArgoCD 가 읽는 폴더 (모니터링 · Envoy Gateway · cert-manager · DR 스위치)
-├── argocd-aks-dr/                # 차트: AKS 의 Gateway · 인증서와 DR 때만 띄우는 Application (스위치는 aks-values.yaml)
+├── argocd-aks-dr/                # 차트: AKS 의 Gateway · 인증서 · DR 대시보드와 DR 때만 띄우는 Application (스위치는 aks-values.yaml)
 ├── cluster/                      # 차트: NodeClass · NodePool
 ├── cluster-aks/                  # 차트: AKSNodeClass · NodePool (존 1, 2)
 ├── apps/
@@ -36,6 +38,8 @@ DB는 클러스터 밖 RDS(Multi-AZ)를 쓰고, WAS는 Secrets Manager의 RDS �
 │   ├── gateway/                  # 차트: NLB · Envoy Gateway · HTTPRoute · 요청 제한
 │   ├── was/                      # 차트: WAS (values.yaml + values-eks.yaml)
 │   ├── web/                      # 차트: WEB (values.yaml + values-eks.yaml, AKS 는 values-aks.yaml 추가)
+│   ├── dr-web/                   # DR 대시보드 화면 값 (차트는 web 을 같이 쓴다)
+│   ├── dr-was/                   # 차트: DR 대시보드 API (values.yaml + values-aks.yaml)
 │   └── redis/                    # 차트: 로그인 세션 (values.yaml + values-eks.yaml, AKS 는 values-aks.yaml 추가)
 ├── addons/                       # 업스트림 차트에 넣는 values
 │   ├── kube-prometheus-stack/
@@ -106,14 +110,32 @@ kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80   # http://loc
 
 | 값 | AKS에 있는 것 |
 |---|---|
-| `false` (평상시) | 모니터링, ArgoCD, External Secrets, cert-manager, namespace `vitapet`, Gateway(Azure LB, 존 3에 Envoy 1개), 인증서 |
+| `false` (평상시) | 모니터링, ArgoCD, External Secrets, cert-manager, namespace `vitapet`, Gateway(Azure LB, 존 3에 Envoy 1개), 인증서, DR 대시보드(dr-web, dr-was) |
 | `true` (DR) | 위 항목 + 앱 노드, Secret `redis-auth`, redis, web, Envoy 1개 추가(존 1), 인증서에 `vitapet.site` 추가 |
 
-- `true`에서 `false`로 바꾸면 추가된 항목을 노드까지 모두 지웁니다. redis의 로그인 세션도 사라집니다. namespace `vitapet`, Gateway, 인증서는 남습니다.
+- `true`에서 `false`로 바꾸면 추가된 항목을 노드까지 모두 지웁니다. redis의 로그인 세션도 사라집니다. namespace `vitapet`, Gateway, 인증서, DR 대시보드는 남습니다.
 - 앱 노드는 `cluster-aks`의 NodePool이 존 1, 2에 만듭니다. 모니터링과 ArgoCD는 `role=monitoring` 노드에 뜨고, 이 노드의 존은 `aws-3-terraform`의 AKS `default_node_pool`에서 정합니다(존 3).
 - web 이미지 태그는 EKS와 같은 `values-eks.yaml` 값을 씁니다. 같은 태그가 ACR에도 있어야 합니다.
 - WAS는 아직 배포하지 않습니다. Nginx가 기동할 수 있게 Pod가 없는 Service `was`만 만들며, `/api`는 실패합니다. WAS를 추가할 때 `apps/web/values-aks.yaml`의 `was.placeholderService`를 지웁니다.
-- 외부 주소는 `https://azure.vitapet.site`입니다. 평상시에는 web이 없어 `/`가 오류로 응답합니다.
+- `https://azure.vitapet.site`는 `drEnabled`와 관계없이 DR 대시보드를 엽니다. 이 도메인의 `/api`도 dr-web을 거쳐 dr-was로 갑니다. 서비스용 web은 `vitapet.site`로 확인합니다.
+
+### DR 대시보드 (dr-web, dr-was)
+
+`role=monitoring` 노드에 1개씩 항상 띄웁니다. dr-was는 전환 상태를 메모리에 두므로 2개 이상 띄우지 않습니다. Pod가 다시 뜨면 초기화됩니다.
+
+로그인이 없어 주소를 아는 사람은 누구나 조작할 수 있습니다. `apps/dr-was/values.yaml`의 `drMode`를 `LIVE`로 바꾸기 전에 Gateway에서 접속 IP를 제한해야 합니다.
+
+CI는 GHCR에 push한 이미지를 ACR로 복사하고, `apps/dr-web/values-aks.yaml` · `apps/dr-was/values-aks.yaml`의 `image.tag`를 커밋합니다. AWS 장애 때도 배포할 수 있게 ECR은 쓰지 않습니다.
+
+처음 배포할 때는 아래 순서를 지킵니다. 이미지가 없으면 Pod가 뜨지 않습니다.
+
+1. `aws-3-bootstrap/azure-bootstrap`의 `app_repos`에 두 저장소를 추가합니다 (ACR push 관리 ID가 main 브랜치를 신뢰).
+2. 두 저장소에 `vars.AZURE_ACR_PUSH_CLIENT_ID` · `AZURE_TENANT_ID` · `AZURE_SUBSCRIPTION_ID`와 `secrets.DEPLOY_REPO_SSH_KEY`를 등록합니다.
+3. 두 저장소를 main에 push해 ACR에 이미지를 올립니다.
+4. 올라간 태그를 `values-aks.yaml` 두 개에 적고 이 저장소를 push합니다.
+5. 두 저장소에 `vars.DEPLOY_ENABLED=true`를 등록합니다. 이후 태그는 CI가 바꿉니다.
+
+### AKS HTTPS 인증서
 
 HTTPS 인증서는 1장(Secret `vitapet-tls`)이고, 도메인은 `drEnabled`가 정합니다. cert-manager가 80 포트(HTTP-01)로 발급하므로, 도메인의 A 레코드가 Azure LB 고정 IP를 가리키고 NSG가 80을 허용해야 합니다.
 

@@ -1,0 +1,7 @@
+# image 는 aws-3-dr-was CI 가 바꾼다
+image:
+  repository: kdt6aws3finalprodacr.azurecr.io/aws-3-dr-was
+  tag: "7fe9879"
+# 앱 노드는 DR 때만 있으므로 항상 있는 노드에 띄운다
+nodeSelector:
+  role: monitoring

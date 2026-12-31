@@ -1,0 +1,36 @@
+# DR 이 꺼져도 남긴다. DR 전환을 실행하는 관리자 API 다
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dr-was
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: vitapet
+  source:
+    repoURL: https://github.com/aws-3-final-project/aws-3-deploy.git
+    targetRevision: main
+    path: apps/dr-was
+    helm:
+      releaseName: dr-was
+      valueFiles:
+        - values-aks.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vitapet
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      - PruneLast=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
