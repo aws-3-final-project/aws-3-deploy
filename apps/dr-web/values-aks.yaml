@@ -3,7 +3,7 @@ name: dr-web
 replicaCount: 1
 image:
   repository: kdt6aws3finalprodacr.azurecr.io/aws-3-dr-web
-  tag: "98713d9"
+  tag: "7eee25a"
 was:
   host: dr-was
   port: 8000

@@ -25,9 +25,9 @@ routes:
   - name: was
     path: /api
     port: 8080
-  # 호스트 이름이 있는 규칙이 우선이라, 이 도메인은 /api 까지 모두 dr-web 으로 간다
+  # /admin 은 화면, /drapi 는 API. 둘 다 dr-web 이 받고 /drapi 는 Nginx 가 dr-was 로 넘긴다
   - name: dr-web
-    path: /
+    paths: [/admin, /drapi]
     port: 8080
     hostnames: [azure.vitapet.site]
     # dr-was 의 쿠키가 HTTPS 에서만 동작한다

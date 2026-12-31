@@ -17,9 +17,11 @@ spec:
   {{- end }}
   rules:
     - matches:
+        {{- range .paths | default (list .path) }}
         - path:
             type: PathPrefix
-            value: {{ .path }}
+            value: {{ . }}
+        {{- end }}
       backendRefs:
         - name: {{ .name }}
           port: {{ .port }}

@@ -117,7 +117,7 @@ kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80   # http://loc
 - 앱 노드는 `cluster-aks`의 NodePool이 존 1, 2에 만듭니다. 모니터링과 ArgoCD는 `role=monitoring` 노드에 뜨고, 이 노드의 존은 `aws-3-terraform`의 AKS `default_node_pool`에서 정합니다(존 3).
 - web 이미지 태그는 EKS와 같은 `values-eks.yaml` 값을 씁니다. 같은 태그가 ACR에도 있어야 합니다.
 - WAS는 아직 배포하지 않습니다. Nginx가 기동할 수 있게 Pod가 없는 Service `was`만 만들며, `/api`는 실패합니다. WAS를 추가할 때 `apps/web/values-aks.yaml`의 `was.placeholderService`를 지웁니다.
-- `https://azure.vitapet.site`는 `drEnabled`와 관계없이 DR 대시보드를 엽니다. 이 도메인의 `/api`도 dr-web을 거쳐 dr-was로 갑니다. 서비스용 web은 `vitapet.site`로 확인합니다.
+- DR 대시보드는 `drEnabled`와 관계없이 `https://azure.vitapet.site/admin`으로 엽니다. API는 `/drapi`이고 dr-web을 거쳐 dr-was로 갑니다. 이 도메인에는 두 경로만 연결합니다. 서비스용 web은 `vitapet.site`로 확인합니다.
 
 ### DR 대시보드 (dr-web, dr-was)
 
